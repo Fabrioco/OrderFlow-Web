@@ -7,22 +7,34 @@ import { FeatureCard } from "./FeatureCard";
 
 export function FeaturesGrid() {
   return (
-    <section className="py-24 px-6 max-w-6xl mx-auto" id="features">
+    <section
+      className="py-24 px-6 max-w-6xl mx-auto scroll-mt-24"
+      id="features"
+    >
+      <div className="text-center mb-14">
+        <span className="text-[10px] uppercase tracking-[0.3em] font-black text-accent">
+          Soluções
+        </span>
+        <h2 className="text-4xl md:text-5xl font-bold mt-4 tracking-tight text-text">
+          O essencial para o seu dia a dia.
+        </h2>
+      </div>
+
       <div className="grid md:grid-cols-3 gap-6">
         <FeatureCard
           icon={<TimerIcon size={24} weight="duotone" />}
-          title="Real-time tracking"
-          desc="Acompanhe cada etapa da produção instantaneamente. Do pedido à entrega final, sem delays."
+          title="Pedidos em tempo real"
+          desc="Veja cada pedido chegar e acompanhe do preparo até a entrega."
         />
         <FeatureCard
           icon={<SquaresFourIcon size={24} weight="duotone" />}
-          title="Menu management"
-          desc="Edite preços, fotos e disponibilidade em segundos. Sincronização imediata em todos os canais."
+          title="Cardápio fácil de editar"
+          desc="Mude preço, foto e disponibilidade em segundos."
         />
         <FeatureCard
           icon={<ChartBarIcon size={24} weight="duotone" />}
-          title="Basic metrics"
-          desc="Visualize faturamento, pratos mais vendidos e ticket médio através de relatórios editoriais impecáveis."
+          title="Os números do seu dia"
+          desc="Faturamento, pratos mais vendidos e ticket médio direto no painel."
         />
       </div>
     </section>

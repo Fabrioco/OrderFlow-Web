@@ -4,7 +4,9 @@ import { FooterWithModals } from "@/components/home/LegalModals";
 import { Header } from "@/components/home/Header";
 import { Hero } from "@/components/home/Hero";
 import { FeaturesGrid } from "@/components/home/Features";
+import { HowItWorks } from "@/components/home/HowItWorks";
 import { PricingGrid } from "@/components/home/Pricing";
+import { FAQ } from "@/components/home/FAQ";
 import { CTA } from "@/components/home/CTA";
 
 export default function Home() {
@@ -16,7 +18,9 @@ export default function Home() {
       <Header />
       <Hero />
       <FeaturesGrid />
+      <HowItWorks />
       <PricingGrid />
+      <FAQ />
       <CTA />
       <FooterWithModals />
     </main>

@@ -31,7 +31,7 @@ export function PricingCard({
           {price}
         </span>
         {price !== "Custom" && (
-          <span className="text-text-muted text-sm">/mês</span>
+          <span className="text-text-secondary text-sm">/mês</span>
         )}
       </div>
 
@@ -52,7 +52,7 @@ export function PricingCard({
             ? "bg-linear-to-r from-[#C084FC] to-accent text-menu-text hover:brightness-110 shadow-lg shadow-accent/20"
             : "bg-surface-alt text-text hover:bg-border"
         }`}
-        onClick={() => router.push("register")}
+        onClick={() => router.push("/register")}
       >
         {buttonText}
       </button>

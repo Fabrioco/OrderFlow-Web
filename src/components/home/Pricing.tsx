@@ -2,27 +2,33 @@ import { PricingCard } from "./PricingCard";
 
 export function PricingGrid() {
   return (
-    <section id="prices" className="py-32 px-6 relative">
+    <section
+      id="precos"
+      className="py-24 px-6 relative scroll-mt-24"
+    >
       <div className="text-center mb-16">
         <span className="text-[10px] uppercase tracking-[0.3em] font-black text-accent">
-          Planos
+          Preço
         </span>
         <h2 className="text-4xl md:text-5xl font-bold mt-4 tracking-tight text-text">
-          Planos que escalam com você.
+          Um plano simples, sem surpresa.
         </h2>
       </div>
 
-      <div className="flex gap-8 max-w-6xl mx-auto items-center justify-center">
+      <div className="max-w-md mx-auto">
         <PricingCard
           title="Essencial"
           price="29,90"
+          highlighted
           features={[
-            "Pedidos Ilimitados",
-            "Cardápio Digital",
-            "Impressão de etiquetas",
-            "Teste 100% gratuito (14 dias)",
+            "14 dias grátis sem cartão",
+            "Sem taxa por pedido",
+            "Sem fidelidade",
+            "Pedidos em tempo real",
+            "Cardápio digital",
+            "Métricas",
           ]}
-          buttonText="Começar grátis"
+          buttonText="Testar grátis por 14 dias"
         />
       </div>
     </section>

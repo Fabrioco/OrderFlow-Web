@@ -15,14 +15,14 @@ export function Header() {
   const isDark = theme === "dark";
 
   return (
-    <header className="fixed top-0 w-full h-20 flex items-center justify-between px-6 md:px-12 backdrop-blur-md z-50 border-b border-border bg-bg/20">
+    <header className="fixed top-0 w-full h-20 flex items-center justify-between px-4 sm:px-6 md:px-12 backdrop-blur-md z-50 border-b border-border bg-bg/20">
       <div className="flex items-center gap-8">
-        <span className="text-xl font-bold tracking-tighter text-accent">
+        <span className="text-lg sm:text-xl font-bold tracking-tighter text-accent whitespace-nowrap">
           The Order Flow
         </span>
         <nav className="hidden md:flex gap-8 text-sm font-medium text-text-secondary">
           <button
-            onClick={() => scrollTo("hero")}
+            onClick={() => scrollTo("como-funciona")}
             className="hover:text-text transition-colors"
           >
             Plataforma
@@ -34,7 +34,7 @@ export function Header() {
             Soluções
           </button>
           <button
-            onClick={() => scrollTo("prices")}
+            onClick={() => scrollTo("precos")}
             className="hover:text-text transition-colors"
           >
             Preços
@@ -42,13 +42,13 @@ export function Header() {
         </nav>
       </div>
 
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-2 sm:gap-4">
         <button
           onClick={toggle}
           aria-label={isDark ? "Ativar tema claro" : "Ativar tema escuro"}
-          className="flex flex-col items-center gap-1 px-3 py-2 text-text-muted hover:text-text transition-colors"
+          className="flex flex-col items-center gap-1 px-2 sm:px-3 py-2 text-text-secondary hover:text-text transition-colors"
         >
-          <div className="p-2">
+          <div className="p-1.5 sm:p-2">
             {isDark ? (
               <SunIcon size={24} weight="duotone" className="text-amber-400" />
             ) : (
@@ -58,15 +58,16 @@ export function Header() {
         </button>
         <Link
           href="/login"
-          className="text-sm font-medium text-text-secondary hover:text-text transition-colors"
+          className="hidden sm:inline text-sm font-medium text-text-secondary hover:text-text transition-colors"
         >
           Entrar
         </Link>
         <Link
           href="/register"
-          className="px-5 py-2.5 rounded-lg font-bold text-sm bg-accent text-menu-text hover:bg-accent-hover transition-all shadow-[0_0_20px_rgba(139,92,246,0.3)]"
+          className="px-3 sm:px-5 py-2.5 rounded-lg font-bold text-xs sm:text-sm bg-accent text-menu-text hover:bg-accent-hover transition-all shadow-[0_0_20px_rgba(139,92,246,0.3)] whitespace-nowrap"
         >
-          Começar agora
+          <span className="sm:hidden">Começar</span>
+          <span className="hidden sm:inline">Começar agora</span>
         </Link>
       </div>
     </header>
