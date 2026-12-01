@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getWhatsAppUrl } from "@/constants/contact";
+import { DashboardDemo } from "./DashboardDemo";
 
 export function Hero() {
   return (
@@ -45,22 +46,11 @@ export function Hero() {
         Sem cartão de crédito. Cancele quando quiser.
       </p>
 
-      {/* MOCKUP DASHBOARD VISUAL */}
-      <div className="mt-24 relative group">
-        <div className="absolute -inset-1 bg-linear-to-r from-accent/20 to-blue-500/20 rounded-2xl blur-2xl opacity-50 group-hover:opacity-100 transition duration-1000" />
-        <div className="relative rounded-2xl border border-border bg-surface overflow-hidden aspect-video shadow-2xl">
-          <div className="w-full h-full bg-linear-to-b from-accent/10 to-transparent p-8">
-            <div className="w-full h-full flex items-end gap-2">
-              {[40, 70, 45, 90, 65, 80, 50, 85, 100].map((h, i) => (
-                <div
-                  key={i}
-                  style={{ height: `${h}%` }}
-                  className="flex-1 bg-linear-to-t from-accent/40 to-accent/5 rounded-t-md border-t border-accent/30"
-                />
-              ))}
-            </div>
-          </div>
-        </div>
+      <div className="mt-24">
+        <p className="sr-only">
+          Demonstração animada do painel de pedidos.
+        </p>
+        <DashboardDemo />
       </div>
     </section>
   );
