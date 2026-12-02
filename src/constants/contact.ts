@@ -1,4 +1,4 @@
-export const WHATSAPP_NUMBER = "55DDDNUMERO"; // TODO: substituir pelo número real no formato 55DDDNUMERO
+export const WHATSAPP_NUMBER = "5511960168159"; // TODO: substituir pelo número real no formato 55DDDNUMERO
 
 export const WHATSAPP_MESSAGE = "Oi! Quero conhecer o The Order Flow.";
 
