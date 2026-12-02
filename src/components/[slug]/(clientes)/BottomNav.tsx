@@ -62,7 +62,7 @@ export function BottomNav({
   }
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-100 border-t border-menu-border/50 bg-menu-surface/90 px-3 pb-[calc(0.65rem+env(safe-area-inset-bottom))] pt-2 backdrop-blur-2xl">
+    <nav className="fixed bottom-0 left-0 right-0 z-100 flex h-[var(--menu-bottom-nav-height)] items-center border-t border-menu-border/50 bg-menu-surface/90 px-3 pb-[calc(0.65rem+env(safe-area-inset-bottom))] pt-2 backdrop-blur-2xl">
       <div className="mx-auto flex w-full max-w-lg items-center justify-around gap-1">
         {tabs.map((tab) => (
           <Link

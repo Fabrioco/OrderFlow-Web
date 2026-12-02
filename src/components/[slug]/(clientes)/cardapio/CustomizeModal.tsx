@@ -28,13 +28,13 @@ export default function CustomizeModal({
     selectedAddons.reduce((acc, addon) => acc + Number(addon.price), 0);
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-end justify-center p-3 sm:items-center sm:p-4">
+    <div className="fixed inset-x-0 top-0 bottom-[var(--menu-bottom-nav-height)] z-[80] flex items-end justify-center px-3 py-3 sm:items-center sm:p-4">
       <div
         className="absolute inset-0 bg-black/80 backdrop-blur-sm"
         onClick={() => setCustomizingProduct(null)}
       />
 
-      <div className="menu-fade relative flex max-h-[88vh] w-full max-w-lg flex-col overflow-hidden rounded-[2rem] border border-menu-border/60 bg-menu-surface shadow-2xl">
+      <div className="menu-fade relative flex max-h-full w-full max-w-lg flex-col overflow-hidden rounded-[2rem] border border-menu-border/60 bg-menu-surface shadow-2xl">
         <div className="relative shrink-0 overflow-hidden">
           <div className="relative h-28 w-full sm:h-36">
             {customizingProduct?.image_url ? (
@@ -155,7 +155,7 @@ export default function CustomizeModal({
           )}
         </div>
 
-        <div className="shrink-0 border-t border-menu-border/50 bg-menu-footer p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:p-5">
+        <div className="shrink-0 border-t border-menu-border/50 bg-menu-footer p-4 sm:p-5">
           <button
             type="button"
             onClick={confirmAddToCart}

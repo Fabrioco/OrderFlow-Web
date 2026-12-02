@@ -52,6 +52,8 @@
   --color-menu-text-secondary-raw: #6b625b;
   --color-menu-accent-raw: #f59a15;
   --color-menu-accent-on-raw: #17110d;
+
+  --menu-bottom-nav-height: calc(5rem + env(safe-area-inset-bottom));
 }
 
 /* ── Tema escuro ─────────────────────────────────────────────── */
