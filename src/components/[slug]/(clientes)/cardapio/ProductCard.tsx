@@ -12,73 +12,98 @@ export function ProductCard({
   handleProductClick: (product: Product) => void;
 }) {
   const [expanded, setExpanded] = useState(false);
+  const brand = tenant.primary_color || "#F59A15";
+  const brandText = tenant.button_text_color || "#17110D";
 
   return (
     <button
-      key={product.id}
+      type="button"
       onClick={() => {
         if (!tenant.is_open) return;
         handleProductClick(product);
       }}
       disabled={!tenant.is_open}
-      className="group text-left bg-menu-surface border border-menu-border/20 rounded-4xl p-5 flex gap-5 hover:border-[#D2BBFF]/40 transition-all relative overflow-hidden disabled:opacity-40 disabled:cursor-not-allowed"
+      className="group flex h-full w-full flex-col overflow-hidden rounded-[1.75rem] border border-menu-border/60 bg-menu-surface text-left shadow-[0_18px_45px_-30px_rgba(0,0,0,0.9)] transition-all duration-300 hover:-translate-y-1 hover:border-menu-accent/40 hover:shadow-[0_24px_55px_-30px_rgba(0,0,0,0.95)] focus:outline-none focus-visible:ring-2 focus-visible:ring-menu-accent/70 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:translate-y-0"
     >
-      <div className="w-28 h-28 rounded-2xl overflow-hidden shrink-0 bg-menu-bg flex items-center justify-center text-4xl shadow-inner">
+      <div className="relative aspect-[4/3] w-full overflow-hidden bg-menu-surface-deep">
         {product.image_url ? (
           <img
             src={product.image_url}
             alt={product.name}
-            className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+            loading="lazy"
+            className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
           />
         ) : (
-          product.categories?.emoji
+          <div
+            className="flex h-full w-full items-center justify-center text-5xl"
+            style={{
+              background: `linear-gradient(135deg, ${brand}22, var(--color-menu-surface-deep))`,
+            }}
+          >
+            {product.categories?.emoji || "🍽️"}
+          </div>
+        )}
+
+        <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent" />
+
+        {product.categories?.name && (
+          <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-black/45 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-white backdrop-blur-md">
+            {product.categories.emoji && <span>{product.categories.emoji}</span>}
+            {product.categories.name}
+          </span>
+        )}
+
+        {!tenant.is_open && (
+          <span className="absolute right-3 top-3 rounded-full bg-black/60 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white backdrop-blur">
+            Indisponível
+          </span>
         )}
       </div>
 
-      <div className="flex flex-col justify-between py-1 flex-1 min-w-0">
-        <div>
-          <h3 className="font-black text-menu-text text-base uppercase tracking-tight italic group-hover:text-menu-accent transition-colors truncate">
-            {product.name}
-          </h3>
+      <div className="flex flex-1 flex-col p-4 sm:p-5">
+        <h3 className="line-clamp-2 text-base font-extrabold leading-tight tracking-tight text-menu-text transition-colors group-hover:text-menu-accent">
+          {product.name}
+        </h3>
 
-          <p
-            className={`text-xs text-menu-text-secondary mt-1 leading-relaxed ${
-              expanded ? "" : "line-clamp-2"
-            }`}
-          >
-            {product.description}
-          </p>
-
-          {product.description && product.description.length > 80 && (
-            <span
-              onClick={(e) => {
-                e.stopPropagation(); // evita clicar no card
-                setExpanded((prev) => !prev);
-              }}
-              className="text-xs text-menu-accent cursor-pointer mt-1 inline-block"
+        {product.description && (
+          <>
+            <p
+              className={`mt-1.5 text-xs leading-relaxed text-menu-text-secondary ${
+                expanded ? "" : "line-clamp-2"
+              }`}
             >
-              {expanded ? "ver menos" : "ver mais"}
-            </span>
-          )}
-        </div>
+              {product.description}
+            </p>
 
-        <div className="flex items-center justify-between mt-4">
-          <span className="font-black text-menu-accent text-lg">
+            {product.description.length > 80 && (
+              <span
+                onClick={(event) => {
+                  event.stopPropagation();
+                  setExpanded((prev) => !prev);
+                }}
+                className="mt-1 inline-block cursor-pointer text-[11px] font-bold"
+                style={{ color: brand }}
+              >
+                {expanded ? "ver menos" : "ver mais"}
+              </span>
+            )}
+          </>
+        )}
+
+        <div className="mt-auto flex items-end justify-between gap-3 pt-5">
+          <span className="text-lg font-extrabold tracking-tight text-menu-text">
             {Number(product.price).toLocaleString("pt-BR", {
               style: "currency",
               currency: "BRL",
             })}
           </span>
 
-          <div
-            style={{
-              backgroundColor: `${tenant.primary_color}`,
-              color: `${tenant.button_text_color}`,
-            }}
-            className={`w-9 h-9 rounded-full  text-menu-accent flex items-center justify-center group-hover:brightness-110 transition-all`}
+          <span
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl transition-all duration-200 group-hover:brightness-110 group-hover:scale-105"
+            style={{ backgroundColor: brand, color: brandText }}
           >
-            <PlusIcon size={18} weight="bold" />
-          </div>
+            <PlusIcon size={19} weight="bold" />
+          </span>
         </div>
       </div>
     </button>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { CSSProperties, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { createClient } from "@/utils/supabase/client";
 import { toast } from "sonner";
@@ -19,6 +19,60 @@ import { useCart } from "@/hooks/useCart";
 import { CustomerForm } from "@/types/customerForm";
 import { Addon, DeliveryZone, Product, Step, Tenant } from "@/types/supabase";
 import { TenantHero } from "@/components/[slug]/(clientes)/cardapio/TenantHero";
+
+function MenuSkeleton() {
+  return (
+    <main
+      className="min-h-screen overflow-x-hidden bg-menu-bg pb-32 text-menu-text"
+      aria-busy="true"
+      aria-label="Carregando cardápio"
+    >
+      <div className="h-36 w-full animate-pulse bg-menu-surface-deep sm:h-44 md:h-52" />
+
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="-mt-11 flex items-end gap-4 sm:-mt-14">
+          <div className="h-20 w-20 shrink-0 animate-pulse rounded-[1.6rem] border-4 border-menu-bg bg-menu-surface sm:h-24 sm:w-24" />
+          <div className="min-w-0 flex-1 space-y-3 pb-2">
+            <div className="h-4 w-24 animate-pulse rounded-full bg-menu-surface" />
+            <div className="h-8 w-56 max-w-full animate-pulse rounded-lg bg-menu-surface" />
+          </div>
+        </div>
+
+        <div className="mt-5 h-4 w-72 max-w-full animate-pulse rounded bg-menu-surface/70" />
+
+        <div className="mt-6 flex gap-2 overflow-hidden">
+          {[80, 96, 70, 110].map((width, index) => (
+            <div
+              key={index}
+              className="h-10 shrink-0 animate-pulse rounded-full bg-menu-surface"
+              style={{ width }}
+            />
+          ))}
+        </div>
+      </div>
+
+      <div className="mx-auto mt-8 grid max-w-7xl grid-cols-1 gap-4 px-4 sm:px-6 md:grid-cols-2 md:gap-6 lg:grid-cols-3 lg:px-8">
+        {[0, 1, 2, 3, 4, 5].map((item) => (
+          <div
+            key={item}
+            className="overflow-hidden rounded-[1.75rem] border border-menu-border/40 bg-menu-surface"
+          >
+            <div className="aspect-[4/3] animate-pulse bg-menu-surface-deep" />
+            <div className="space-y-3 p-5">
+              <div className="h-5 w-3/4 animate-pulse rounded bg-menu-surface-deep" />
+              <div className="h-3 w-full animate-pulse rounded bg-menu-surface-deep/70" />
+              <div className="h-3 w-2/3 animate-pulse rounded bg-menu-surface-deep/70" />
+              <div className="flex items-center justify-between pt-3">
+                <div className="h-6 w-20 animate-pulse rounded bg-menu-surface-deep" />
+                <div className="h-11 w-11 animate-pulse rounded-2xl bg-menu-surface-deep" />
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </main>
+  );
+}
 
 const BLANK_FORM: CustomerForm = {
   name: "",
@@ -271,45 +325,86 @@ export default function MenuPage() {
       ? products
       : products.filter((p) => p.categories?.name === activeCategory);
 
-  if (loading)
+  if (loading) return <MenuSkeleton />;
+
+  if (!tenant)
     return (
-      <div className="min-h-screen bg-menu-bg flex items-center justify-center">
-        <div className="animate-spin rounded-full h-10 w-10 border-t-2 border-[#D2BBFF]" />
-      </div>
+      <main className="flex min-h-screen items-center justify-center bg-menu-bg px-6 text-menu-text">
+        <div className="w-full max-w-sm rounded-3xl border border-menu-border/60 bg-menu-surface p-7 text-center shadow-2xl">
+          <h1 className="text-xl font-extrabold tracking-tight">
+            Cardápio indisponível
+          </h1>
+          <p className="mt-2 text-sm text-menu-text-secondary">
+            Não foi possível carregar esta loja agora. Tente novamente em instantes.
+          </p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="mt-5 min-h-12 w-full rounded-2xl bg-menu-accent px-5 text-sm font-extrabold uppercase tracking-wider text-menu-accent-on"
+          >
+            Tentar novamente
+          </button>
+        </div>
+      </main>
     );
 
   return (
-    <main className="min-h-screen bg-menu-bg text-menu-text font-sans relative pb-32 overflow-x-hidden">
-      <div className="fixed inset-0 pointer-events-none opacity-[0.03] bg-[url('https://grainy-gradients.vercel.app/noise.svg')]" />
+    <main
+      className="menu-premium relative min-h-screen overflow-x-hidden bg-menu-bg pb-[calc(7rem+env(safe-area-inset-bottom))] font-sans text-menu-text selection:bg-menu-accent/30"
+      style={{ "--menu-brand": tenant.primary_color ?? "#F59A15" } as CSSProperties}
+    >
+      <div className="pointer-events-none fixed inset-0 opacity-[0.025] bg-[url('https://grainy-gradients.vercel.app/noise.svg')]" />
 
-      {/* <MenuHeader tenant={tenant!} /> */}
       <TenantHero
-        name={tenant?.name}
-        logoUrl={tenant?.logo_url}
-        bannerUrl={tenant?.banner_url}
-        primaryColor={tenant?.primary_color}
-        instagram_url={tenant?.instagram_url}
-        whatsapp_url={tenant?.whatsapp_url}
+        name={tenant.name}
+        description={tenant.description}
+        logoUrl={tenant.logo_url}
+        bannerUrl={tenant.banner_url}
+        primaryColor={tenant.primary_color}
+        instagram_url={tenant.instagram_url}
+        whatsapp_url={tenant.whatsapp_url}
+        isOpen={tenant.is_open}
       />
 
       <CategoryNav
         categories={categories}
         activeCategory={activeCategory}
         setActiveCategory={setActiveCategory}
-        primary_color={tenant?.primary_color ?? "#f97316"}
-        button_text_color={tenant?.button_text_color ?? "#f97316"}
+        primary_color={tenant.primary_color ?? "#F59A15"}
+        button_text_color={tenant.button_text_color ?? "#17110D"}
       />
 
-      <section className="px-6 md:px-16 mt-10 max-w-7xl mx-auto">
-        {!tenant?.is_open && (
-          <div className="mb-8 p-5 rounded-2xl border border-red-500/20 bg-red-500/5 text-red-400 text-sm font-semibold text-center">
-            Fechado no momento.
+      <section className="mx-auto mt-7 max-w-7xl px-4 sm:px-6 lg:px-8">
+        {!tenant.is_open && (
+          <div className="mb-6 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3.5 text-center">
+            <p className="text-sm font-extrabold text-menu-text">
+              Fechado no momento
+            </p>
+            <p className="mt-0.5 text-xs text-menu-text-secondary">
+              Você pode conferir o cardápio, mas os pedidos estão pausados.
+            </p>
           </div>
         )}
+
+        <div className="mb-5 flex items-end justify-between gap-4">
+          <div>
+            <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-menu-text-secondary">
+              Cardápio
+            </p>
+            <h2 className="mt-1 text-xl font-extrabold tracking-tight text-menu-text sm:text-2xl">
+              {activeCategory === "Todos" ? "Destaques" : activeCategory}
+            </h2>
+          </div>
+
+          <span className="shrink-0 rounded-full border border-menu-border/60 bg-menu-surface/60 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-menu-text-secondary">
+            {filteredProds.length} {filteredProds.length === 1 ? "item" : "itens"}
+          </span>
+        </div>
+
         <ProductGrid
           products={filteredProds}
           onClick={handleProductClick}
-          tenant={tenant!}
+          tenant={tenant}
         />
       </section>
 
@@ -318,18 +413,18 @@ export default function MenuPage() {
           cartCount={cart.length}
           cartTotal={cartTotal}
           openCart={() => setIsCartOpen(true)}
-          primary_color={tenant?.primary_color ?? "#f97316"}
-          button_text_color={tenant?.button_text_color ?? "#f97316"}
+          primary_color={tenant.primary_color ?? "#F59A15"}
+          button_text_color={tenant.button_text_color ?? "#17110D"}
         />
       )}
 
       {isCartOpen && (
-        <div className="fixed inset-0 z-60 flex justify-end">
+        <div className="fixed inset-0 z-[110] flex justify-end">
           <div
-            className="absolute inset-0 bg-menu-bg/90 backdrop-blur-md"
+            className="absolute inset-0 bg-black/70 backdrop-blur-md"
             onClick={() => setIsCartOpen(false)}
           />
-          <div className="relative w-full max-w-md bg-menu-surface border-l border-menu-border/30 h-full flex flex-col shadow-2xl animate-in slide-in-from-right duration-300">
+          <div className="menu-fade relative flex h-full w-full max-w-md flex-col border-l border-menu-border/50 bg-menu-surface shadow-2xl">
             <DrawerHeader
               step={step}
               setStep={setStep}
@@ -340,11 +435,11 @@ export default function MenuPage() {
               <DrawerCart
                 cart={cart}
                 cartTotal={cartTotal}
-                addToCart={(p) => addToCart(p, [])}
+                addToCart={(item) => addToCart(item, item.selected_addons ?? [])}
                 removeFromCart={removeFromCart}
                 setStep={setStep}
-                primary_color={tenant?.primary_color ?? "#f97316"}
-                button_text_color={tenant?.button_text_color ?? "#f97316"}
+                primary_color={tenant.primary_color ?? "#F59A15"}
+                button_text_color={tenant.button_text_color ?? "#17110D"}
               />
             ) : (
               <DrawerInfo
@@ -355,7 +450,7 @@ export default function MenuPage() {
                 processing={processing}
                 selectedZone={selectedZone}
                 setForm={setForm}
-                tenant={tenant!}
+                tenant={tenant}
                 totalFinal={totalFinal}
                 zones={zones}
               />
@@ -372,43 +467,51 @@ export default function MenuPage() {
           selectedAddons={selectedAddons}
           setCustomizingProduct={setCustomizingProduct}
           setSelectedAddons={setSelectedAddons}
-          button_text_color={tenant?.button_text_color ?? "#f97316"}
-          primary_color={tenant?.primary_color ?? "#f97316"}
+          button_text_color={tenant.button_text_color ?? "#17110D"}
+          primary_color={tenant.primary_color ?? "#F59A15"}
         />
       )}
 
       {showCustomerModal && savedCustomer && (
-        <div className="fixed inset-0 z-100 flex items-center justify-center">
+        <div className="fixed inset-0 z-[120] flex items-center justify-center">
           {/* Overlay */}
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
 
           {/* Modal */}
-          <div className="relative z-10 w-[90%] max-w-md bg-menu-surface border border-menu-border rounded-2xl p-6 shadow-2xl">
-            <p className="text-sm text-menu-muted mb-2">
-              Olá, <b>{savedCustomer.name}</b>
+          <div className="menu-fade relative z-10 w-[calc(100%-2rem)] max-w-md rounded-3xl border border-menu-border/60 bg-menu-surface p-6 shadow-2xl">
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-menu-text-secondary">
+              Olá, {savedCustomer.name}
             </p>
 
-            <h2 className="text-lg font-bold mb-4">Esses são seus dados?</h2>
+            <h2 className="mt-2 text-xl font-extrabold tracking-tight">
+              Esses são seus dados?
+            </h2>
 
-            <div className="text-sm text-menu-text space-y-1 mb-6">
+            <div className="mt-4 space-y-1 rounded-2xl border border-menu-border/50 bg-menu-surface-deep/60 p-4 text-sm text-menu-text">
               <p>
                 {savedCustomer.street}, {savedCustomer.number}
               </p>
               <p>{savedCustomer.neighborhood}</p>
-              <p>{savedCustomer.phone}</p>
+              <p className="text-menu-text-secondary">{savedCustomer.phone}</p>
             </div>
 
-            <div className="flex gap-3">
+            <div className="mt-5 flex gap-3">
               <button
+                type="button"
                 onClick={handleIgnoreData}
-                className="flex-1 py-3 rounded-xl border border-menu-border text-menu-muted font-bold hover:text-menu-text transition"
+                className="min-h-12 flex-1 rounded-2xl border border-menu-border/70 px-4 text-sm font-bold text-menu-text-secondary transition hover:text-menu-text focus:outline-none focus-visible:ring-2 focus-visible:ring-menu-accent/70"
               >
                 Não
               </button>
 
               <button
+                type="button"
                 onClick={handleReuseData}
-                className="flex-1 py-3 rounded-xl bg-accent text-white font-bold hover:brightness-110 transition"
+                style={{
+                  backgroundColor: tenant.primary_color ?? "#F59A15",
+                  color: tenant.button_text_color ?? "#17110D",
+                }}
+                className="min-h-12 flex-1 rounded-2xl px-4 text-sm font-extrabold transition hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-menu-accent/70"
               >
                 Sim, usar dados
               </button>
