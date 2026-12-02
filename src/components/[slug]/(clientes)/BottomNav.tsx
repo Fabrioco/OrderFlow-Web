@@ -21,7 +21,7 @@ export function BottomNav({
       label: "Cardápio",
       icon: (
         <House
-          size={24}
+          size={23}
           weight={pathname === `/${slug}/cardapio` ? "fill" : "regular"}
         />
       ),
@@ -32,7 +32,7 @@ export function BottomNav({
       label: "Meus Pedidos",
       icon: (
         <Receipt
-          size={24}
+          size={23}
           weight={
             pathname.includes("/meus-pedidos") && !pathname.includes("/status")
               ? "fill"
@@ -51,7 +51,7 @@ export function BottomNav({
       label: "Pedido Atual",
       icon: (
         <ClockClockwise
-          size={24}
+          size={23}
           weight="fill"
           className="animate-pulse text-menu-accent"
         />
@@ -62,45 +62,50 @@ export function BottomNav({
   }
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-100 bg-menu-surface/80 backdrop-blur-2xl border-t border-menu-border/30 px-6 pb-6 pt-3 flex justify-around items-center">
-      {tabs.map((tab) => (
-        <Link
-          key={tab.label}
-          href={tab.href}
-          className={`flex flex-col items-center gap-1 transition-all ${
-            tab.active
-              ? "text-menu-accent"
-              : "text-menu-text-secondary/60 hover:text-menu-text-secondary"
-          }`}
-        >
-          <div
-            className={`p-1 rounded-xl transition-all ${tab.active ? "bg-menu-accent/10" : ""}`}
+    <nav className="fixed bottom-0 left-0 right-0 z-100 flex h-[var(--menu-bottom-nav-height)] items-center border-t border-menu-border/50 bg-menu-surface/90 px-3 pb-[calc(0.65rem+env(safe-area-inset-bottom))] pt-2 backdrop-blur-2xl">
+      <div className="mx-auto flex w-full max-w-lg items-center justify-around gap-1">
+        {tabs.map((tab) => (
+          <Link
+            key={tab.label}
+            href={tab.href}
+            aria-current={tab.active ? "page" : undefined}
+            className={`flex min-w-16 flex-col items-center gap-1 rounded-2xl px-3 py-1.5 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-menu-accent/70 ${
+              tab.active
+                ? "text-menu-accent"
+                : "text-menu-text-secondary/70 hover:text-menu-text-secondary"
+            }`}
           >
-            {tab.icon}
-          </div>
-          <span className="text-[10px] font-black uppercase tracking-widest">
-            {tab.label}
-          </span>
-        </Link>
-      ))}
+            <span
+              className={`flex h-8 w-10 items-center justify-center rounded-xl transition-all ${
+                tab.active ? "bg-menu-accent/10" : ""
+              }`}
+            >
+              {tab.icon}
+            </span>
+            <span className="text-[9px] font-extrabold uppercase tracking-[0.13em]">
+              {tab.label}
+            </span>
+          </Link>
+        ))}
 
-      {/* Toggle de tema */}
-      <button
-        onClick={toggle}
-        aria-label={isDark ? "Ativar tema claro" : "Ativar tema escuro"}
-        className="flex flex-col items-center gap-1 transition-all text-menu-text-secondary/60 hover:text-menu-text-secondary"
-      >
-        <div className="p-1 rounded-xl transition-all">
-          {isDark ? (
-            <SunIcon size={24} weight="regular" className="text-amber-400" />
-          ) : (
-            <MoonIcon size={24} weight="regular" className="text-menu-accent" />
-          )}
-        </div>
-        <span className="text-[10px] font-black uppercase tracking-widest">
-          {isDark ? "Claro" : "Escuro"}
-        </span>
-      </button>
+        <button
+          type="button"
+          onClick={toggle}
+          aria-label={isDark ? "Ativar tema claro" : "Ativar tema escuro"}
+          className="flex min-w-16 flex-col items-center gap-1 rounded-2xl px-3 py-1.5 text-menu-text-secondary/70 transition-all hover:text-menu-text-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-menu-accent/70"
+        >
+          <span className="flex h-8 w-10 items-center justify-center rounded-xl transition-all">
+            {isDark ? (
+              <SunIcon size={23} weight="regular" className="text-amber-400" />
+            ) : (
+              <MoonIcon size={23} weight="regular" className="text-menu-accent" />
+            )}
+          </span>
+          <span className="text-[9px] font-extrabold uppercase tracking-[0.13em]">
+            {isDark ? "Claro" : "Escuro"}
+          </span>
+        </button>
+      </div>
     </nav>
   );
 }

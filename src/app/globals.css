@@ -48,16 +48,18 @@
   --color-warning-raw: #f59e0b;
   --color-info-raw: #3b82f6;
 
-  /* Cardápio — light */
-  --color-menu-bg-raw: #f5f4f0;
+  /* Cardápio — light premium */
+  --color-menu-bg-raw: #f8f4ee;
   --color-menu-surface-raw: #ffffff;
-  --color-menu-surface-deep-raw: #ebebeb;
-  --color-menu-footer-raw: #f0eff0;
-  --color-menu-border-raw: #c4bdd4;
-  --color-menu-text-raw: #1a1025;
-  --color-menu-text-secondary-raw: #5a5070;
-  --color-menu-accent-raw: #7c3aed;
-  --color-menu-accent-on-raw: #ffffff;
+  --color-menu-surface-deep-raw: #efe7dd;
+  --color-menu-footer-raw: #f2ebe3;
+  --color-menu-border-raw: #ded2c7;
+  --color-menu-text-raw: #1c1917;
+  --color-menu-text-secondary-raw: #6b625b;
+  --color-menu-accent-raw: #f59a15;
+  --color-menu-accent-on-raw: #17110d;
+
+  --menu-bottom-nav-height: calc(5rem + env(safe-area-inset-bottom));
 }
 
 /* ── Tema escuro ─────────────────────────────────────────────── */
@@ -79,16 +81,16 @@
   --color-warning-raw: #fbbf24;
   --color-info-raw: #60a5fa;
 
-  /* Cardápio — dark */
-  --color-menu-bg-raw: #131313;
-  --color-menu-surface-raw: #1c1b1b;
-  --color-menu-surface-deep-raw: #0d0d0d;
-  --color-menu-footer-raw: #201f1f;
-  --color-menu-border-raw: #4a4455;
-  --color-menu-text-raw: #e5e2e1;
-  --color-menu-text-secondary-raw: #ccc3d8;
-  --color-menu-accent-raw: #d2bbff;
-  --color-menu-accent-on-raw: #25005a;
+  /* Cardápio — dark premium */
+  --color-menu-bg-raw: #111010;
+  --color-menu-surface-raw: #242120;
+  --color-menu-surface-deep-raw: #191716;
+  --color-menu-footer-raw: #1b1817;
+  --color-menu-border-raw: #3a332f;
+  --color-menu-text-raw: #ffffff;
+  --color-menu-text-secondary-raw: #a8a29e;
+  --color-menu-accent-raw: #f59a15;
+  --color-menu-accent-on-raw: #17110d;
 }
 
 /* ── Tema do superadmin ─────────────────────────────────────── */
@@ -135,6 +137,57 @@
 }
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(139, 92, 246, 0.4);
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes menu-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes menu-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.menu-reveal {
+  animation: menu-rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.menu-fade {
+  animation: menu-fade 0.25s ease both;
+}
+
+.menu-premium {
+  --menu-brand: var(--color-menu-accent);
+  --menu-brand-on: var(--color-menu-accent-on);
+  background-image:
+    radial-gradient(circle at 8% 0%, color-mix(in srgb, var(--menu-brand) 9%, transparent), transparent 28rem),
+    radial-gradient(circle at 92% 12%, rgba(90, 38, 14, 0.14), transparent 22rem);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-reveal,
+  .menu-fade {
+    animation: none !important;
+  }
 }
 
 /* ── Ruído ───────────────────────────────────────────────────── */
