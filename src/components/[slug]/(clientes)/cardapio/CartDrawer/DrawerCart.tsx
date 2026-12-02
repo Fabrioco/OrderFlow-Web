@@ -18,81 +18,103 @@ export default function DrawerCart({
   primary_color?: string;
   button_text_color?: string;
 }) {
-  const accent = primary_color || "#D2BBFF";
-  const textOnAccent = button_text_color || "#ffffff";
+  const accent = primary_color || "#F59A15";
+  const textOnAccent = button_text_color || "#17110D";
 
   return (
     <>
-      {/* LISTA */}
-      <div className="flex-1 overflow-y-auto p-6 space-y-4">
-        {cart.map((item) => (
-          <div
-            key={item.id}
-            className="flex gap-4 items-center p-3 rounded-2xl border border-menu-border/20 bg-menu-bg/50"
-          >
-            <div className="w-16 h-16 rounded-xl bg-menu-bg flex items-center justify-center text-2xl shrink-0 overflow-hidden">
-              {item.image_url ? (
-                <img
-                  src={item.image_url}
-                  alt={item.name}
-                  className="w-full h-full object-cover rounded-xl"
-                />
-              ) : (
-                item.categories?.emoji
-              )}
-            </div>
-
-            <div className="flex-1 min-w-0">
-              <h4 className="font-black text-menu-text text-sm uppercase tracking-tight truncate">
-                {item.name}
-              </h4>
-
-              {/* PREÇO */}
-              <p
-                className="font-black text-sm mt-0.5"
-                style={{ color: accent }}
-              >
-                {(Number(item.price) * item.quantity).toLocaleString("pt-BR", {
-                  style: "currency",
-                  currency: "BRL",
-                })}
-              </p>
-            </div>
-
-            {/* CONTROLE QUANTIDADE */}
-            <div className="flex items-center gap-2 bg-menu-surface-deep p-1 rounded-xl border border-menu-border/30">
-              <button
-                onClick={() => removeFromCart(item.id)}
-                className="w-8 h-8 flex items-center justify-center transition-colors"
-                style={{ color: accent }}
-              >
-                <MinusIcon size={14} weight="bold" />
-              </button>
-
-              <span className="text-sm font-black w-5 text-center">
-                {item.quantity}
-              </span>
-
-              <button
-                onClick={() => addToCart(item)}
-                className="w-8 h-8 flex items-center justify-center transition-colors"
-                style={{ color: accent }}
-              >
-                <PlusIcon size={14} weight="bold" />
-              </button>
-            </div>
+      <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-6">
+        {cart.length === 0 ? (
+          <div className="flex h-full flex-col items-center justify-center text-center">
+            <p className="text-sm font-bold text-menu-text">Sua sacola está vazia</p>
+            <p className="mt-1 text-xs text-menu-text-secondary">
+              Adicione itens do cardápio para continuar.
+            </p>
           </div>
-        ))}
+        ) : (
+          <div className="space-y-3">
+            {cart.map((item) => {
+              const addonsTotal = item.selected_addons.reduce(
+                (sum, addon) => sum + Number(addon.price),
+                0,
+              );
+              const lineTotal = (Number(item.price) + addonsTotal) * item.quantity;
+
+              return (
+                <div
+                  key={item.id}
+                  className="flex items-center gap-3 rounded-2xl border border-menu-border/50 bg-menu-surface-deep/60 p-3"
+                >
+                  <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-menu-surface text-2xl">
+                    {item.image_url ? (
+                      <img
+                        src={item.image_url}
+                        alt={item.name}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      item.categories?.emoji || "🍽️"
+                    )}
+                  </div>
+
+                  <div className="min-w-0 flex-1">
+                    <h4 className="truncate text-sm font-extrabold tracking-tight text-menu-text">
+                      {item.name}
+                    </h4>
+
+                    {item.selected_addons.length > 0 && (
+                      <p className="mt-0.5 line-clamp-1 text-[10px] text-menu-text-secondary">
+                        + {item.selected_addons.map((addon) => addon.name).join(", ")}
+                      </p>
+                    )}
+
+                    <p className="mt-1 text-sm font-extrabold" style={{ color: accent }}>
+                      {lineTotal.toLocaleString("pt-BR", {
+                        style: "currency",
+                        currency: "BRL",
+                      })}
+                    </p>
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-1 rounded-xl border border-menu-border/60 bg-menu-surface p-1">
+                    <button
+                      type="button"
+                      onClick={() => removeFromCart(item.id)}
+                      aria-label={`Remover uma unidade de ${item.name}`}
+                      className="flex h-7 w-7 items-center justify-center rounded-lg transition hover:bg-menu-surface-deep focus:outline-none focus-visible:ring-2 focus-visible:ring-menu-accent/70"
+                      style={{ color: accent }}
+                    >
+                      <MinusIcon size={13} weight="bold" />
+                    </button>
+
+                    <span className="w-5 text-center text-xs font-extrabold">
+                      {item.quantity}
+                    </span>
+
+                    <button
+                      type="button"
+                      onClick={() => addToCart(item)}
+                      aria-label={`Adicionar uma unidade de ${item.name}`}
+                      className="flex h-7 w-7 items-center justify-center rounded-lg transition hover:bg-menu-surface-deep focus:outline-none focus-visible:ring-2 focus-visible:ring-menu-accent/70"
+                      style={{ color: accent }}
+                    >
+                      <PlusIcon size={13} weight="bold" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
-      {/* FOOTER */}
-      <div className="px-6 pb-28 bg-menu-footer border-t border-menu-border/20 space-y-4 shrink-0">
-        <div className="flex justify-between items-center">
-          <span className="text-menu-text-secondary text-xs font-bold uppercase tracking-widest">
+      <div className="shrink-0 space-y-4 border-t border-menu-border/40 bg-menu-footer px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-4 sm:px-6">
+        <div className="flex items-center justify-between">
+          <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-menu-text-secondary">
             Subtotal
           </span>
 
-          <span className="font-black text-menu-text">
+          <span className="text-base font-extrabold text-menu-text">
             {cartTotal.toLocaleString("pt-BR", {
               style: "currency",
               currency: "BRL",
@@ -100,10 +122,10 @@ export default function DrawerCart({
           </span>
         </div>
 
-        {/* BOTÃO */}
         <button
+          type="button"
           onClick={() => setStep("info")}
-          className="w-full py-4 font-black rounded-2xl flex items-center justify-center gap-3 hover:brightness-110 active:scale-95 transition-all"
+          className="flex min-h-14 w-full items-center justify-center gap-3 rounded-2xl text-sm font-extrabold uppercase tracking-wider transition-all hover:brightness-110 active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-menu-accent/70"
           style={{
             backgroundColor: accent,
             color: textOnAccent,
