@@ -1,33 +1,33 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  ChartBarIcon,
-  BuildingStorefrontIcon,
-  CurrencyDollarIcon,
   ArrowRightOnRectangleIcon,
+  Bars3Icon,
+  BuildingStorefrontIcon,
+  ChartBarIcon,
+  CurrencyDollarIcon,
+  XMarkIcon,
 } from "@heroicons/react/24/outline";
 import { createClient } from "@/utils/supabase/client";
 
 const NAV_ITEMS = [
   {
     href: "/admin",
-    label: "Dashboard",
+    label: "Painel",
     icon: ChartBarIcon,
-    shortLabel: "Dash",
   },
   {
     href: "/admin/tenants",
-    label: "Tenants",
+    label: "Lojas",
     icon: BuildingStorefrontIcon,
-    shortLabel: "Tenants",
   },
   {
     href: "/admin/revenue",
-    label: "Revenue",
+    label: "Receita",
     icon: CurrencyDollarIcon,
-    shortLabel: "Revenue",
   },
 ];
 
@@ -35,48 +35,80 @@ export function AdminSidebar() {
   const pathname = usePathname();
   const router = useRouter();
   const supabase = createClient();
+  const [open, setOpen] = useState(false);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    setOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!open) return;
+
+    document.body.style.overflow = "hidden";
+    closeButtonRef.current?.focus();
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setOpen(false);
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = "";
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [open]);
 
   async function handleLogout() {
     const confirm = window.confirm("Deseja realmente sair?");
-    if (confirm) {
-      await supabase.auth.signOut();
-      router.push("/login");
-    }
+    if (!confirm) return;
+
+    await supabase.auth.signOut();
+    router.push("/login");
   }
 
   return (
     <>
-      {/* --- DESKTOP SIDEBAR (Lateral) --- */}
-      <aside className="hidden lg:flex h-screen w-64 fixed left-0 top-0 bg-menu-surface flex-col py-8 px-4 z-50 border-r border-border">
-        <div className="flex items-center gap-3 px-2 mb-10">
-          <div className="w-8 h-8 rounded-xl bg-linear-to-br from-[#C084FC] to-accent flex items-center justify-center shrink-0">
-            <span className="text-menu-accent-on font-black text-xs">OF</span>
-          </div>
-          <div>
-            <h1 className="text-base font-bold tracking-tighter text-menu-text leading-none">
-              The Order Flow
-            </h1>
-            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-text-muted mt-0.5">
-              SuperAdmin
-            </p>
-          </div>
+      <header className="fixed inset-x-0 top-0 z-40 h-16 border-b border-border bg-bg/95 backdrop-blur lg:hidden">
+        <div className="flex h-full items-center justify-between px-4">
+          <Brand />
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            aria-label="Abrir menu"
+            aria-expanded={open}
+            className="flex h-11 w-11 items-center justify-center rounded-xl border border-border text-text-secondary transition-colors hover:bg-surface-alt hover:text-text focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-hover"
+          >
+            <Bars3Icon className="h-5 w-5" />
+          </button>
+        </div>
+      </header>
+
+      <aside className="fixed left-0 top-0 z-50 hidden h-screen w-64 flex-col border-r border-border bg-surface p-4 py-6 lg:flex">
+        <div className="mb-8 px-2">
+          <Brand />
         </div>
 
-        <nav className="flex-1 space-y-1">
+        <nav aria-label="Navegação administrativa" className="flex-1 space-y-1">
           {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
-            const active = pathname === href;
+            const active =
+              href === "/admin"
+                ? pathname === "/admin"
+                : pathname === href || pathname.startsWith(`${href}/`);
             return (
               <Link
                 key={href}
                 href={href}
-                className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
+                aria-current={active ? "page" : undefined}
+                className={`flex min-h-11 items-center gap-3 rounded-xl border px-3 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-hover ${
                   active
-                    ? "bg-[#2A2A2A] text-menu-text"
-                    : "text-text-muted hover:text-menu-text hover:bg-[#2A2A2A]/50"
+                    ? "border-accent/30 bg-accent/10 text-accent-hover"
+                    : "border-transparent text-text-secondary hover:bg-surface-alt hover:text-text"
                 }`}
               >
                 <Icon
-                  className={`w-5 h-5 ${active ? "text-accent" : "text-text-muted"}`}
+                  className={`h-5 w-5 ${active ? "text-accent-hover" : "text-text-muted"}`}
                 />
                 {label}
               </Link>
@@ -85,48 +117,101 @@ export function AdminSidebar() {
         </nav>
 
         <button
+          type="button"
           onClick={handleLogout}
-          className="mt-auto flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-text-muted hover:text-red-400 hover:bg-red-500/5 transition-all"
+          className="mt-auto flex min-h-11 items-center gap-3 rounded-xl border border-transparent px-3 text-sm font-medium text-text-secondary transition-colors hover:border-danger/30 hover:bg-danger/10 hover:text-text focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-hover"
         >
-          <ArrowRightOnRectangleIcon className="w-5 h-5" />
+          <ArrowRightOnRectangleIcon className="h-5 w-5 text-danger" />
           Sair
         </button>
       </aside>
 
-      {/* --- MOBILE NAV (Bottom Bar) --- */}
-      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-menu-surface/80 backdrop-blur-lg border-t border-white/5 px-4 pb-6 pt-3">
-        <div className="flex items-center justify-around max-w-md mx-auto">
-          {NAV_ITEMS.map(({ href, shortLabel, icon: Icon }) => {
-            const active = pathname === href;
-            return (
-              <Link
-                key={href}
-                href={href}
-                className="flex flex-col items-center gap-1 relative py-1"
-              >
-                {active && (
-                  <div className="absolute -top-3 w-8 h-1 bg-accent rounded-full shadow-[0_0_8px_rgba(192,132,252,0.6)]" />
-                )}
-                <Icon
-                  className={`w-6 h-6 ${active ? "text-accent scale-110" : "text-text-muted"}`}
-                />
-                <span
-                  className={`text-[10px] font-bold uppercase ${active ? "text-menu-text" : "text-text-muted"}`}
-                >
-                  {shortLabel}
-                </span>
-              </Link>
-            );
-          })}
+      {open && (
+        <div className="fixed inset-0 z-[60] lg:hidden">
           <button
-            onClick={handleLogout}
-            className="flex flex-col items-center gap-1 py-1 text-text-muted"
+            type="button"
+            aria-label="Fechar menu"
+            onClick={() => setOpen(false)}
+            className="absolute inset-0 bg-black/60"
+          />
+
+          <aside
+            role="dialog"
+            aria-modal="true"
+            aria-label="Menu administrativo"
+            className="relative flex h-dvh w-72 max-w-[calc(100vw-2rem)] flex-col border-r border-border bg-surface p-4 py-5"
           >
-            <ArrowRightOnRectangleIcon className="w-6 h-6" />
-            <span className="text-[10px] font-bold uppercase">Sair</span>
-          </button>
+            <div className="mb-8 flex items-center justify-between px-2">
+              <Brand />
+              <button
+                ref={closeButtonRef}
+                type="button"
+                onClick={() => setOpen(false)}
+                aria-label="Fechar menu"
+                className="flex h-11 w-11 items-center justify-center rounded-xl border border-border text-text-secondary transition-colors hover:bg-surface-alt hover:text-text focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-hover"
+              >
+                <XMarkIcon className="h-5 w-5" />
+              </button>
+            </div>
+
+            <nav
+              aria-label="Navegação administrativa"
+              className="flex-1 space-y-1"
+            >
+              {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
+                const active =
+                  href === "/admin"
+                    ? pathname === "/admin"
+                    : pathname === href || pathname.startsWith(`${href}/`);
+                return (
+                  <Link
+                    key={href}
+                    href={href}
+                    aria-current={active ? "page" : undefined}
+                    className={`flex min-h-11 items-center gap-3 rounded-xl border px-3 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-hover ${
+                      active
+                        ? "border-accent/30 bg-accent/10 text-accent-hover"
+                        : "border-transparent text-text-secondary hover:bg-surface-alt hover:text-text"
+                    }`}
+                  >
+                    <Icon
+                      className={`h-5 w-5 ${active ? "text-accent-hover" : "text-text-muted"}`}
+                    />
+                    {label}
+                  </Link>
+                );
+              })}
+            </nav>
+
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="mt-auto flex min-h-11 items-center gap-3 rounded-xl border border-transparent px-3 text-sm font-medium text-text-secondary transition-colors hover:border-danger/30 hover:bg-danger/10 hover:text-text focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-hover"
+            >
+              <ArrowRightOnRectangleIcon className="h-5 w-5 text-danger" />
+              Sair
+            </button>
+          </aside>
         </div>
-      </nav>
+      )}
     </>
+  );
+}
+
+function Brand() {
+  return (
+    <div className="flex items-center gap-3">
+      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent text-xs font-black text-accent-contrast">
+        OF
+      </div>
+      <div>
+        <p className="text-base font-bold leading-none text-text">
+          The Order Flow
+        </p>
+        <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-text-secondary">
+          Superadmin
+        </p>
+      </div>
+    </div>
   );
 }

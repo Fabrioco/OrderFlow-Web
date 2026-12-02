@@ -1,400 +1,463 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import { createClient } from "@/utils/supabase/client";
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import {
-  ChartBarIcon,
-  CurrencyDollarIcon,
-  ArrowRightOnRectangleIcon,
-  MagnifyingGlassIcon,
+  ArrowPathIcon,
+  ArrowRightIcon,
+  ArrowTrendingDownIcon,
+  ArrowTrendingUpIcon,
   BuildingStorefrontIcon,
   CheckCircleIcon,
+  ClockIcon,
+  CurrencyDollarIcon,
+  ExclamationTriangleIcon,
+  ShoppingBagIcon,
 } from "@heroicons/react/24/outline";
 import { CircleNotchIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { OrdersLineChart } from "@/components/admin/OrdersLineChart";
+import { TenantAvatar } from "@/components/admin/TenantAvatar";
+import {
+  calculateMRRFromPlans,
+  formatCurrency,
+  getActivePaidPlans,
+  getPlanLabel,
+} from "@/lib/plans";
+import {
+  buildOrderSeries,
+  formatNumber,
+  getAttentionItems,
+  getOrderPeriodStats,
+  getTenantProductCounts,
+  getTrialDaysLeft,
+} from "@/lib/admin/metrics";
+import type { AdminOverviewData } from "@/lib/admin/data";
 
-/* ── Types ───────────────────────────────────────────────────── */
-
-type Tenant = {
-  id: string;
-  name: string;
-  slug: string;
-  plan: string;
-  is_open: boolean;
-  created_at: string;
-  city: string | null;
-  _count?: {
-    orders: number;
-  };
-};
-
-type Stats = {
-  totalTenants: number;
-  activeTenants: number;
-  totalOrders: number;
-  mrr: number;
+const EMPTY_DATA: AdminOverviewData = {
+  tenants: [],
+  subscriptions: [],
+  orders: [],
+  products: [],
 };
 
 const PLAN_STYLE: Record<string, string> = {
-  free: "bg-surface-alt border-border text-text-muted",
-  essencial: "bg-accent/10 border-accent/20 text-accent",
-  basico: "bg-blue-500/10 border-blue-500/20 text-blue-400",
-  pro: "bg-emerald-500/10 border-emerald-500/20 text-emerald-400",
+  free: "border-border bg-surface-alt",
+  essencial: "border-accent/30 bg-accent/10",
+  basico: "border-info/30 bg-info/10",
+  pro: "border-success/30 bg-success/10",
 };
 
-const PLAN_PRICE: Record<string, number> = {
-  free: 0,
-  essencial: 19.9,
-  basico: 39.9,
-  pro: 69.9,
+const ATTENTION_STYLE = {
+  warning: {
+    icon: "text-warning",
+    border: "border-warning/25 bg-warning/10",
+  },
+  danger: {
+    icon: "text-danger",
+    border: "border-danger/25 bg-danger/10",
+  },
+  info: {
+    icon: "text-info",
+    border: "border-info/25 bg-info/10",
+  },
 };
-
-/* ── Component ───────────────────────────────────────────────── */
 
 export default function AdminPage() {
-  const supabase = createClient();
-  const router = useRouter();
-
   const [loading, setLoading] = useState(true);
-  const [tenants, setTenants] = useState<Tenant[]>([]);
-  const [stats, setStats] = useState<Stats>({
-    totalTenants: 0,
-    activeTenants: 0,
-    totalOrders: 0,
-    mrr: 0,
-  });
-  const [search, setSearch] = useState("");
-  const [planFilter, setPlanFilter] = useState("all");
+  const [error, setError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [data, setData] = useState<AdminOverviewData>(EMPTY_DATA);
+  const [period, setPeriod] = useState<7 | 30>(30);
 
-  /* ── Auth guard — só admin entra ── */
   useEffect(() => {
-    async function checkAdmin() {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) {
-        router.replace("/login");
-        return;
-      }
+    let cancelled = false;
 
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("role")
-        .eq("id", user.id)
-        .single();
-
-      if (profile?.role !== "admin") {
-        toast.error("Acesso negado.");
-        router.replace("/login");
-      }
-    }
-    checkAdmin();
-  }, []);
-
-  /* ── Fetch ── */
-  useEffect(() => {
     async function fetchData() {
       setLoading(true);
+      setError(false);
+
       try {
-        const { data: tenantsData } = await supabase
-          .from("tenants")
-          .select("id, name, slug, plan, is_open, created_at, city")
-          .order("created_at", { ascending: false });
-
-        const { count: ordersCount } = await supabase
-          .from("orders")
-          .select("*", { count: "exact", head: true });
-
-        const list = (tenantsData ?? []) as Tenant[];
-        const mrr = list.reduce((acc, t) => acc + (PLAN_PRICE[t.plan] ?? 0), 0);
-
-        setTenants(list);
-        setStats({
-          totalTenants: list.length,
-          activeTenants: list.filter((t) => t.is_open).length,
-          totalOrders: ordersCount ?? 0,
-          mrr,
+        const response = await fetch("/api/admin/overview", {
+          cache: "no-store",
         });
+
+        if (!response.ok) throw new Error("Falha ao carregar a visão geral.");
+        const result = (await response.json()) as AdminOverviewData;
+
+        if (!cancelled) setData(result);
       } catch (err) {
         console.error(err);
-        toast.error("Erro ao carregar dados.");
+        if (!cancelled) {
+          setError(true);
+          toast.error("Erro ao carregar a visão geral.");
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     }
+
     fetchData();
-  }, []);
 
-  /* ── Logout ── */
-  async function handleLogout() {
-    await supabase.auth.signOut();
-    router.push("/login");
-  }
+    return () => {
+      cancelled = true;
+    };
+  }, [reloadKey]);
 
-  /* ── Filtered tenants ── */
-  const filtered = tenants.filter((t) => {
-    const matchSearch =
-      t.name.toLowerCase().includes(search.toLowerCase()) ||
-      t.slug.toLowerCase().includes(search.toLowerCase());
-    const matchPlan = planFilter === "all" || t.plan === planFilter;
-    return matchSearch && matchPlan;
-  });
+  const metrics = useMemo(() => {
+    // TODO(backend): tenant_metrics_snapshots para exibir variação de MRR,
+    // assinaturas ativas e trials sem recalcular apenas o estado atual.
+    const now = new Date();
+    const activePaidPlans = getActivePaidPlans(
+      data.tenants,
+      data.subscriptions,
+      now,
+    );
+    const trialTenants = data.tenants.filter(
+      (tenant) =>
+        !tenant.is_blocked && getTrialDaysLeft(tenant, now) !== null,
+    );
+    const orderStats = getOrderPeriodStats(data.orders, now, 7);
+    const series = buildOrderSeries(data.orders, period, now);
+    const productCounts = getTenantProductCounts(data.products);
+    const attention = getAttentionItems({
+      tenants: data.tenants,
+      orders: data.orders,
+      productCounts,
+      productsAvailable: true,
+      now,
+    });
 
-  /* ── Render ── */
+    return {
+      mrr: calculateMRRFromPlans(activePaidPlans),
+      activeSubscriptions: activePaidPlans.length,
+      trials: trialTenants.length,
+      orderStats,
+      series,
+      chartTotal: series.reduce((sum, point) => sum + point.value, 0),
+      attention,
+    };
+  }, [data, period]);
+
+  const recentTenants = data.tenants.slice(0, 5);
+
   return (
-    <main className="min-h-screen bg-bg text-text selection:bg-accent/30 font-sans relative">
-      <div className="bg-noise pointer-events-none" />
-      <div className="fixed top-[-10%] left-1/2 -translate-x-1/2 w-200 h-125 bg-accent/10 blur-[120px] rounded-full pointer-events-none" />
-
-      <div className="relative z-10 max-w-7xl mx-auto px-6 py-12">
-        {/* ── Header ── */}
-        <div className="flex items-start justify-between mb-16">
-          <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-border bg-surface-alt text-[10px] uppercase tracking-[0.2em] font-bold text-accent mb-4">
-              <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
-              SuperAdmin
-            </div>
-            <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-text">
-              Painel Administrativo
-            </h1>
-            <p className="text-text-secondary text-sm mt-2">
-              Visão geral de todos os tenants e métricas da plataforma.
-            </p>
-          </div>
-          <button
-            onClick={handleLogout}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-border bg-surface text-text-muted text-xs font-black uppercase tracking-wider hover:border-accent/50 hover:text-accent transition-all"
-          >
-            <ArrowRightOnRectangleIcon className="w-4 h-4" />
-            Sair
-          </button>
+    <main className="w-full">
+      <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent-hover">
+            Superadmin
+          </p>
+          <h1 className="mt-2 text-3xl font-bold tracking-tight text-text sm:text-4xl">
+            Visão geral
+          </h1>
+          <p className="mt-2 max-w-xl text-sm text-text-secondary">
+            Acompanhe lojas, assinaturas e pedidos da plataforma.
+          </p>
         </div>
 
-        {/* ── Stats ── */}
-        {loading ? (
-          <div className="flex justify-center py-20">
-            <CircleNotchIcon size={32} className="animate-spin text-accent" />
+        <div
+          role="group"
+          aria-label="Período do gráfico"
+          className="inline-flex w-fit rounded-xl border border-border bg-surface p-1"
+        >
+          {([7, 30] as const).map((days) => (
+            <button
+              key={days}
+              type="button"
+              aria-pressed={period === days}
+              onClick={() => setPeriod(days)}
+              className={`min-h-11 rounded-lg px-4 text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-hover ${
+                period === days
+                  ? "bg-accent/15 text-accent-hover"
+                  : "text-text-secondary hover:bg-surface-alt hover:text-text"
+              }`}
+            >
+              {days} dias
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {loading ? (
+        <div className="flex justify-center py-24">
+          <CircleNotchIcon
+            size={32}
+            className="animate-spin text-accent"
+            aria-label="Carregando"
+          />
+        </div>
+      ) : error ? (
+        <div className="mt-8 rounded-2xl border border-border bg-surface p-8 text-center">
+          <ExclamationTriangleIcon className="mx-auto h-8 w-8 text-warning" />
+          <h2 className="mt-4 text-lg font-bold text-text">
+            Não foi possível carregar a visão geral.
+          </h2>
+          <p className="mt-1 text-sm text-text-secondary">
+            Tente novamente em alguns instantes.
+          </p>
+          <button
+            type="button"
+            onClick={() => setReloadKey((key) => key + 1)}
+            className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl border border-border bg-surface-alt px-4 text-sm font-semibold text-text transition-colors hover:border-accent/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-hover"
+          >
+            <ArrowPathIcon className="h-4 w-4" />
+            Tentar novamente
+          </button>
+        </div>
+      ) : (
+        <>
+          <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <StatCard
+              label="MRR"
+              value={formatCurrency(metrics.mrr)}
+              helper={`${formatNumber(metrics.activeSubscriptions)} ${
+                metrics.activeSubscriptions === 1
+                  ? "assinatura ativa"
+                  : "assinaturas ativas"
+              }`}
+              icon={<CurrencyDollarIcon className="h-5 w-5" />}
+              compact
+            />
+            <StatCard
+              label="Assinaturas ativas"
+              value={formatNumber(metrics.activeSubscriptions)}
+              helper="Assinaturas pagas válidas"
+              icon={<BuildingStorefrontIcon className="h-5 w-5" />}
+            />
+            <StatCard
+              label="Trials ativos"
+              value={formatNumber(metrics.trials)}
+              helper={`Teste gratuito de 14 dias`}
+              icon={<ClockIcon className="h-5 w-5" />}
+            />
+            <StatCard
+              label="Pedidos nos últimos 7 dias"
+              value={formatNumber(metrics.orderStats.current)}
+              helper={
+                <OrderVariation
+                  change={metrics.orderStats.change}
+                  previous={metrics.orderStats.previous}
+                />
+              }
+              icon={<ShoppingBagIcon className="h-5 w-5" />}
+            />
           </div>
-        ) : (
-          <>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-16">
-              <StatCard
-                label="Total de Tenants"
-                value={stats.totalTenants.toString().padStart(2, "0")}
-                icon={<BuildingStorefrontIcon className="w-5 h-5" />}
-              />
-              <StatCard
-                label="Tenants Abertos"
-                value={stats.activeTenants.toString().padStart(2, "0")}
-                icon={<CheckCircleIcon className="w-5 h-5" />}
-                highlighted
-              />
-              <StatCard
-                label="Total de Pedidos"
-                value={stats.totalOrders.toLocaleString("pt-BR")}
-                icon={<ChartBarIcon className="w-5 h-5" />}
-              />
-              <StatCard
-                label="MRR Estimado"
-                value={stats.mrr.toLocaleString("pt-BR", {
-                  style: "currency",
-                  currency: "BRL",
-                })}
-                icon={<CurrencyDollarIcon className="w-5 h-5" />}
-                isCurrency
-              />
-            </div>
 
-            {/* ── Tenants Table ── */}
-            <div className="p-8 rounded-3xl border border-border bg-surface shadow-2xl relative overflow-hidden">
-              <div className="absolute top-0 left-0 w-full h-1 bg-linear-to-r from-transparent via-accent/40 to-transparent" />
-
-              {/* Table header */}
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+          <div className="mt-6 grid grid-cols-1 gap-4 xl:grid-cols-3">
+            <section className="rounded-2xl border border-border bg-surface p-5 sm:p-6 xl:col-span-2">
+              <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <h2 className="text-xl font-bold tracking-tight text-text">
-                    Todos os Tenants
+                  <h2 className="text-base font-bold text-text">
+                    Pedidos nos últimos {period} dias
                   </h2>
-                  <p className="text-text-secondary text-xs mt-1">
-                    {filtered.length} de {tenants.length} estabelecimentos
+                  <p className="mt-1 text-xs text-text-secondary">
+                    {formatNumber(metrics.chartTotal)}{" "}
+                    {metrics.chartTotal === 1
+                      ? "pedido no período"
+                      : "pedidos no período"}
                   </p>
                 </div>
-
-                <div className="flex items-center gap-3">
-                  {/* Search */}
-                  <div className="relative">
-                    <MagnifyingGlassIcon className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-text-muted" />
-                    <input
-                      type="text"
-                      placeholder="Buscar tenant..."
-                      value={search}
-                      onChange={(e) => setSearch(e.target.value)}
-                      className="bg-surface-alt border border-border rounded-xl py-2.5 pl-9 pr-4 text-sm outline-none focus:border-accent/50 focus:ring-4 focus:ring-accent/5 transition-all w-52 text-text placeholder:text-text-muted"
-                    />
-                  </div>
-
-                  {/* Plan filter */}
-                  <select
-                    value={planFilter}
-                    onChange={(e) => setPlanFilter(e.target.value)}
-                    className="bg-surface-alt border border-border rounded-xl py-2.5 px-4 text-sm outline-none focus:border-accent/50 transition-all text-text"
-                  >
-                    <option value="all">Todos os planos</option>
-                    <option value="free">Free</option>
-                    <option value="essencial">Essencial</option>
-                    <option value="basico">Básico</option>
-                    <option value="pro">Pro</option>
-                  </select>
+                <div className="flex items-center gap-2 text-xs font-medium text-text-secondary">
+                  <span className="h-2 w-2 rounded-full bg-accent" />
+                  Pedidos por dia
                 </div>
               </div>
 
-              {/* Table */}
-              <div className="overflow-x-auto">
-                <table className="w-full">
-                  <thead>
-                    <tr className="border-b border-border">
-                      {[
-                        "Estabelecimento",
-                        "Slug",
-                        "Plano",
-                        "Status",
-                        "Cidade",
-                        "Criado em",
-                        "",
-                      ].map((h) => (
-                        <th
-                          key={h}
-                          className="text-left text-[10px] font-black text-text-muted uppercase tracking-[0.2em] pb-4 pr-6 last:pr-0"
-                        >
-                          {h}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border/50">
-                    {filtered.length === 0 ? (
-                      <tr>
-                        <td
-                          colSpan={7}
-                          className="py-16 text-center text-text-muted text-sm"
-                        >
-                          Nenhum tenant encontrado.
-                        </td>
-                      </tr>
-                    ) : (
-                      filtered.map((tenant) => (
-                        <tr
-                          key={tenant.id}
-                          className="group hover:bg-surface-alt/30 transition-colors"
-                        >
-                          <td className="py-4 pr-6">
-                            <p className="font-bold text-text text-sm">
-                              {tenant.name}
-                            </p>
-                          </td>
-                          <td className="py-4 pr-6">
-                            <code className="text-xs text-accent bg-accent/10 px-2 py-1 rounded-lg">
-                              {tenant.slug}
-                            </code>
-                          </td>
-                          <td className="py-4 pr-6">
-                            <span
-                              className={`text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-lg border ${PLAN_STYLE[tenant.plan] ?? PLAN_STYLE.free}`}
-                            >
-                              {tenant.plan}
-                            </span>
-                          </td>
-                          <td className="py-4 pr-6">
-                            <div
-                              className={`inline-flex items-center gap-1.5 text-[10px] font-black uppercase ${tenant.is_open ? "text-emerald-400" : "text-text-muted"}`}
-                            >
-                              <span
-                                className={`w-1.5 h-1.5 rounded-full ${tenant.is_open ? "bg-emerald-400 animate-pulse" : "bg-text-muted"}`}
-                              />
-                              {tenant.is_open ? "Aberto" : "Fechado"}
-                            </div>
-                          </td>
-                          <td className="py-4 pr-6">
-                            <span className="text-sm text-text-secondary">
-                              {tenant.city ?? "—"}
-                            </span>
-                          </td>
-                          <td className="py-4 pr-6">
-                            <span className="text-xs text-text-muted">
-                              {format(
-                                new Date(tenant.created_at),
-                                "dd MMM yyyy",
-                                { locale: ptBR },
-                              )}
-                            </span>
-                          </td>
-                          <td className="py-4">
-                            <button
-                              onClick={() =>
-                                router.push(`/${tenant.slug}/painel/pedidos`)
-                              }
-                              className="opacity-0 group-hover:opacity-100 transition-opacity text-[10px] font-black uppercase tracking-wider text-accent hover:underline"
-                            >
-                              Ver painel →
-                            </button>
-                          </td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </>
-        )}
+              <OrdersLineChart
+                data={metrics.series}
+                periodLabel={`${period} dias`}
+              />
+            </section>
 
-        {/* ── Footer ── */}
-        <p className="text-center mt-12 text-[10px] font-black text-text-muted uppercase tracking-[0.2em]">
-          © 2026 The Order Flow Architect • Infraestrutura Segura
-        </p>
-      </div>
+            <section className="rounded-2xl border border-border bg-surface p-5 sm:p-6">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-base font-bold text-text">
+                    Precisam de atenção
+                  </h2>
+                  <p className="mt-1 text-xs text-text-secondary">
+                    Pendências que podem travar vendas.
+                  </p>
+                </div>
+                {metrics.attention.length > 0 && (
+                  <span className="rounded-full border border-border bg-surface-alt px-2.5 py-1 text-xs font-semibold text-text-secondary">
+                    {metrics.attention.length}
+                  </span>
+                )}
+              </div>
+
+              {metrics.attention.length === 0 ? (
+                <div className="mt-6 rounded-xl border border-border bg-surface-alt/40 p-5 text-center">
+                  <CheckCircleIcon className="mx-auto h-7 w-7 text-success" />
+                  <p className="mt-3 text-sm font-semibold text-text">
+                    Tudo em dia.
+                  </p>
+                </div>
+              ) : (
+                <ul className="mt-5 divide-y divide-border">
+                  {metrics.attention.map((item) => {
+                    const style = ATTENTION_STYLE[item.tone];
+                    return (
+                      <li key={`${item.tenant.id}-${item.kind}`}>
+                        <Link
+                          href={item.href}
+                          className="group flex min-h-11 items-start gap-3 rounded-xl py-3 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-hover"
+                        >
+                          <span
+                            className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border ${style.border}`}
+                          >
+                            <ExclamationTriangleIcon
+                              className={`h-4 w-4 ${style.icon}`}
+                            />
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-sm font-semibold text-text">
+                              {item.title}
+                            </p>
+                            <p className="mt-0.5 truncate text-xs text-text-secondary">
+                              {item.tenant.name}
+                            </p>
+                            <p className="mt-1 text-xs text-text-secondary">
+                              {item.detail}
+                            </p>
+                          </div>
+                          <span className="flex min-h-11 shrink-0 items-center gap-1 text-xs font-semibold text-accent-hover group-hover:underline">
+                            Ver loja
+                            <ArrowRightIcon className="h-3.5 w-3.5" />
+                          </span>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+          </div>
+
+          <section className="mt-6 rounded-2xl border border-border bg-surface p-5 sm:p-6">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base font-bold text-text">
+                  Atividade recente
+                </h2>
+                <p className="mt-1 text-xs text-text-secondary">
+                  Últimas lojas cadastradas na plataforma.
+                </p>
+              </div>
+              <Link
+                href="/admin/tenants"
+                className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-accent-hover hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-hover"
+              >
+                Ver todas as lojas
+                <ArrowRightIcon className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+
+            {recentTenants.length === 0 ? (
+              <p className="mt-6 rounded-xl border border-border bg-surface-alt/40 px-4 py-6 text-center text-sm text-text-secondary">
+                Nenhuma loja cadastrada.
+              </p>
+            ) : (
+              <ul className="mt-4 divide-y divide-border">
+                {recentTenants.map((tenant) => (
+                  <li
+                    key={tenant.id}
+                    className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <TenantAvatar name={tenant.name} id={tenant.id} />
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-text">
+                          {tenant.name}
+                        </p>
+                        <p className="truncate text-xs text-text-secondary">
+                          {tenant.slug}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3 pl-12 sm:pl-0">
+                      <span
+                        className={`rounded-lg border px-2 py-1 text-[10px] font-semibold uppercase tracking-normal text-text ${PLAN_STYLE[tenant.plan] ?? PLAN_STYLE.free}`}
+                      >
+                        {getPlanLabel(tenant.plan)}
+                      </span>
+                      <span className="text-xs text-text-muted">
+                        {format(new Date(tenant.created_at), "dd MMM yyyy", {
+                          locale: ptBR,
+                        })}
+                      </span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <p className="mt-10 text-center text-xs text-text-muted">
+            © 2026 The Order Flow
+          </p>
+        </>
+      )}
     </main>
   );
 }
 
-/* ── Sub-components ──────────────────────────────────────────── */
-
 function StatCard({
   label,
   value,
+  helper,
   icon,
-  highlighted = false,
-  isCurrency = false,
+  compact = false,
 }: {
   label: string;
   value: string;
+  helper: React.ReactNode;
   icon: React.ReactNode;
-  highlighted?: boolean;
-  isCurrency?: boolean;
+  compact?: boolean;
 }) {
   return (
-    <div
-      className={`p-8 rounded-3xl border bg-surface transition-all relative overflow-hidden ${highlighted ? "border-accent/30 ring-1 ring-accent/10" : "border-border"}`}
-    >
-      <div className="absolute top-0 left-0 w-full h-px bg-linear-to-r from-transparent via-accent/30 to-transparent" />
-      <div
-        className={`mb-4 ${highlighted ? "text-accent" : "text-text-muted"}`}
-      >
-        {icon}
+    <div className="rounded-2xl border border-border bg-surface p-5 sm:p-6">
+      <div className="flex items-start justify-between gap-3">
+        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-text-secondary">
+          {label}
+        </p>
+        <span className="text-accent-hover">{icon}</span>
       </div>
       <p
-        className={`text-[10px] font-black uppercase tracking-[0.2em] mb-3 ${highlighted ? "text-accent" : "text-text-muted"}`}
-      >
-        {label}
-      </p>
-      <span
-        className={`${isCurrency ? "text-2xl" : "text-4xl"} font-bold tracking-tight ${highlighted ? "text-accent" : "text-text"}`}
+        className={`mt-4 font-bold tracking-tight text-text ${
+          compact ? "text-2xl xl:text-3xl" : "text-3xl"
+        }`}
       >
         {value}
-      </span>
+      </p>
+      <div className="mt-2 min-h-5 text-xs text-text-secondary">{helper}</div>
     </div>
+  );
+}
+
+function OrderVariation({
+  change,
+  previous,
+}: {
+  change: number | null;
+  previous: number;
+}) {
+  if (change === null) {
+    return <span>Sem base nos 7 dias anteriores</span>;
+  }
+
+  const positive = change >= 0;
+  const Icon = positive ? ArrowTrendingUpIcon : ArrowTrendingDownIcon;
+
+  return (
+    <span
+      className={`inline-flex items-center gap-1 ${positive ? "text-success" : "text-danger"}`}
+    >
+      <Icon className="h-3.5 w-3.5" />
+      {Math.abs(change)}% vs. {formatNumber(previous)} anteriores
+    </span>
   );
 }
