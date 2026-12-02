@@ -4,9 +4,9 @@ import {
   XIcon,
   CheckCircleIcon,
   WarningCircleIcon,
-  ClockIcon,
   EnvelopeIcon,
   InstagramLogoIcon,
+  WhatsappLogoIcon,
   ShieldCheckIcon,
   FileTextIcon,
   ChartLineUpIcon,
@@ -14,6 +14,12 @@ import {
   ArrowClockwiseIcon,
   SpinnerGapIcon,
 } from "@phosphor-icons/react/ssr";
+import {
+  CONTACT_EMAIL,
+  INSTAGRAM_HANDLE,
+  INSTAGRAM_URL,
+  getWhatsAppUrl,
+} from "@/constants/contact";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -96,7 +102,7 @@ function ModalHeader({
         {action}
         <button
           onClick={onClose}
-          className="w-8 h-8 rounded-lg flex items-center justify-center text-text-muted hover:text-text hover:bg-surface-alt transition-all"
+          className="w-8 h-8 rounded-lg flex items-center justify-center text-text-secondary hover:text-text hover:bg-surface-alt transition-all"
         >
           <XIcon size={18} weight="bold" />
         </button>
@@ -141,8 +147,8 @@ function TermsModal({ onClose }: { onClose: () => void }) {
         onClose={onClose}
       />
       <ModalBody>
-        <p className="text-text-muted text-xs uppercase tracking-widest font-bold">
-          Última atualização: janeiro de 2026
+        <p className="text-text-secondary text-xs uppercase tracking-widest font-bold">
+          Última atualização: Dezembro de 2026
         </p>
         <Section title="1. Aceitação">
           Ao criar uma conta ou utilizar a plataforma The Order Flow, você
@@ -205,7 +211,7 @@ function PrivacyModal({ onClose }: { onClose: () => void }) {
         onClose={onClose}
       />
       <ModalBody>
-        <p className="text-text-muted text-xs uppercase tracking-widest font-bold">
+        <p className="text-text-secondary text-xs uppercase tracking-widest font-bold">
           Última atualização: janeiro de 2026
         </p>
         <Section title="1. Dados coletados">
@@ -323,7 +329,7 @@ function StatusModal({ onClose }: { onClose: () => void }) {
           <button
             onClick={fetchStatus}
             disabled={loading}
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-text-muted hover:text-text hover:bg-surface-alt transition-all disabled:opacity-40"
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-text-secondary hover:text-text hover:bg-surface-alt transition-all disabled:opacity-40"
             title="Atualizar"
           >
             <ArrowClockwiseIcon
@@ -336,7 +342,7 @@ function StatusModal({ onClose }: { onClose: () => void }) {
       />
       <ModalBody>
         {loading && !data ? (
-          <div className="flex items-center justify-center py-10 gap-3 text-text-muted">
+          <div className="flex items-center justify-center py-10 gap-3 text-text-secondary">
             <SpinnerGapIcon size={20} className="animate-spin" />
             <span className="text-sm">Verificando serviços…</span>
           </div>
@@ -378,7 +384,7 @@ function StatusModal({ onClose }: { onClose: () => void }) {
                       : "Interrupção detectada"}
                 </p>
                 {data?.checkedAt && (
-                  <p className="text-text-muted text-xs mt-0.5">
+                  <p className="text-text-secondary text-xs mt-0.5">
                     Verificado às{" "}
                     {new Date(data.checkedAt).toLocaleTimeString("pt-BR", {
                       hour: "2-digit",
@@ -405,7 +411,7 @@ function StatusModal({ onClose }: { onClose: () => void }) {
                       </span>
                     </div>
                     <div className="flex items-center gap-3">
-                      <span className="text-[11px] text-text-muted font-mono">
+                      <span className="text-[11px] text-text-secondary font-mono">
                         {formatLatency(svc.latency)}
                       </span>
                       <span className={`text-xs font-bold ${scfg.color}`}>
@@ -490,9 +496,9 @@ function ContactModal({ onClose }: { onClose: () => void }) {
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <a
-                href="mailto:fabricioolivieralopes50@gmail.com"
+                href={`mailto:${CONTACT_EMAIL}`}
                 className="flex items-center gap-3 p-4 rounded-xl border border-border bg-surface-alt hover:border-accent/40 hover:bg-accent/5 transition-all group"
               >
                 <EnvelopeIcon
@@ -501,16 +507,36 @@ function ContactModal({ onClose }: { onClose: () => void }) {
                   className="text-accent shrink-0"
                 />
                 <div>
-                  <p className="text-[10px] font-black uppercase tracking-widest text-text-muted">
+                  <p className="text-[10px] font-black uppercase tracking-widest text-text-secondary">
                     E-mail
                   </p>
-                  <p className="text-xs text-text font-medium group-hover:text-accent transition-colors">
-                    theorderflow.contato@gmail.com
+                  <p className="text-xs text-text font-medium group-hover:text-accent transition-colors break-all">
+                    {CONTACT_EMAIL}
                   </p>
                 </div>
               </a>
               <a
-                href="https://instagram.com/theorderflow.app"
+                href={getWhatsAppUrl()}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-3 p-4 rounded-xl border border-border bg-surface-alt hover:border-accent/40 hover:bg-accent/5 transition-all group"
+              >
+                <WhatsappLogoIcon
+                  size={20}
+                  weight="duotone"
+                  className="text-accent shrink-0"
+                />
+                <div>
+                  <p className="text-[10px] font-black uppercase tracking-widest text-text-secondary">
+                    WhatsApp
+                  </p>
+                  <p className="text-xs text-text font-medium group-hover:text-accent transition-colors">
+                    Fale com a gente
+                  </p>
+                </div>
+              </a>
+              <a
+                href={INSTAGRAM_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex items-center gap-3 p-4 rounded-xl border border-border bg-surface-alt hover:border-accent/40 hover:bg-accent/5 transition-all group"
@@ -521,20 +547,20 @@ function ContactModal({ onClose }: { onClose: () => void }) {
                   className="text-accent shrink-0"
                 />
                 <div>
-                  <p className="text-[10px] font-black uppercase tracking-widest text-text-muted">
+                  <p className="text-[10px] font-black uppercase tracking-widest text-text-secondary">
                     Instagram
                   </p>
                   <p className="text-xs text-text font-medium group-hover:text-accent transition-colors">
-                    @theorderflow.app
+                    {INSTAGRAM_HANDLE}
                   </p>
                 </div>
               </a>
             </div>
 
             <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="text-[11px] font-bold uppercase tracking-widest text-text-muted block mb-1.5">
+                  <label className="text-[11px] font-bold uppercase tracking-widest text-text-secondary block mb-1.5">
                     Nome
                   </label>
                   <input
@@ -544,11 +570,11 @@ function ContactModal({ onClose }: { onClose: () => void }) {
                     onChange={(e) =>
                       setForm((f) => ({ ...f, name: e.target.value }))
                     }
-                    className="w-full px-4 py-3 rounded-xl border border-border bg-surface text-text text-sm placeholder:text-text-muted focus:outline-none focus:border-accent/60 focus:bg-accent/5 transition-all"
+                    className="w-full px-4 py-3 rounded-xl border border-border bg-surface text-text text-sm placeholder:text-text-secondary focus:outline-none focus:border-accent/60 focus:bg-accent/5 transition-all"
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-bold uppercase tracking-widest text-text-muted block mb-1.5">
+                  <label className="text-[11px] font-bold uppercase tracking-widest text-text-secondary block mb-1.5">
                     E-mail
                   </label>
                   <input
@@ -558,12 +584,12 @@ function ContactModal({ onClose }: { onClose: () => void }) {
                     onChange={(e) =>
                       setForm((f) => ({ ...f, email: e.target.value }))
                     }
-                    className="w-full px-4 py-3 rounded-xl border border-border bg-surface text-text text-sm placeholder:text-text-muted focus:outline-none focus:border-accent/60 focus:bg-accent/5 transition-all"
+                    className="w-full px-4 py-3 rounded-xl border border-border bg-surface text-text text-sm placeholder:text-text-secondary focus:outline-none focus:border-accent/60 focus:bg-accent/5 transition-all"
                   />
                 </div>
               </div>
               <div>
-                <label className="text-[11px] font-bold uppercase tracking-widest text-text-muted block mb-1.5">
+                <label className="text-[11px] font-bold uppercase tracking-widest text-text-secondary block mb-1.5">
                   Mensagem
                 </label>
                 <textarea
@@ -573,7 +599,7 @@ function ContactModal({ onClose }: { onClose: () => void }) {
                   onChange={(e) =>
                     setForm((f) => ({ ...f, message: e.target.value }))
                   }
-                  className="w-full px-4 py-3 rounded-xl border border-border bg-surface text-text text-sm placeholder:text-text-muted focus:outline-none focus:border-accent/60 focus:bg-accent/5 transition-all resize-none"
+                  className="w-full px-4 py-3 rounded-xl border border-border bg-surface text-text text-sm placeholder:text-text-secondary focus:outline-none focus:border-accent/60 focus:bg-accent/5 transition-all resize-none"
                 />
               </div>
 
@@ -618,12 +644,12 @@ export function FooterWithModals() {
 
   return (
     <>
-      <footer className="py-12 px-12 border-t border-border flex flex-col md:flex-row justify-between items-center gap-6 text-text-muted text-[10px] tracking-widest font-bold uppercase">
-        <div className="text-center md:text-left">
-          <p className="text-text-secondary mb-1">The Order Flow Solutions</p>
+      <footer className="py-12 px-6 md:px-12 border-t border-border flex flex-col md:flex-row justify-between items-center gap-6 text-text/85 text-sm tracking-widest font-bold uppercase">
+        <div className="w-full max-w-full text-center md:w-auto md:text-left">
+          <p className="text-text mb-1">The Order Flow</p>
           <p>© 2026 The Order Flow. Todos os direitos reservados.</p>
         </div>
-        <div className="flex gap-8">
+        <div className="flex w-full max-w-full flex-wrap justify-center gap-x-6 gap-y-3 md:w-auto md:gap-8">
           {(
             [
               ["terms", "Termos"],
@@ -635,7 +661,7 @@ export function FooterWithModals() {
             <button
               key={key}
               onClick={() => setActive(key)}
-              className="hover:text-text transition-colors"
+              className="inline-flex items-center justify-center min-h-11 px-2 hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 rounded-sm transition-colors"
             >
               {label}
             </button>

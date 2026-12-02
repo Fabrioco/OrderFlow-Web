@@ -18,8 +18,8 @@ export function PricingCard({
       }`}
     >
       {highlighted && (
-        <span className="absolute top-4 right-4 text-[10px] font-black uppercase tracking-widest text-menu-text bg-accent px-2 py-1 rounded">
-          Popular
+        <span className="absolute top-4 right-4 text-[10px] font-black uppercase tracking-widest text-menu-text bg-accent px-2 py-1 rounded whitespace-nowrap">
+          Tudo incluso
         </span>
       )}
       <h4 className="text-xl font-bold mb-2 text-text-secondary">{title}</h4>
@@ -31,7 +31,7 @@ export function PricingCard({
           {price}
         </span>
         {price !== "Custom" && (
-          <span className="text-text-muted text-sm">/mês</span>
+          <span className="text-text-secondary text-sm">/mês</span>
         )}
       </div>
 
@@ -52,7 +52,7 @@ export function PricingCard({
             ? "bg-linear-to-r from-[#C084FC] to-accent text-menu-text hover:brightness-110 shadow-lg shadow-accent/20"
             : "bg-surface-alt text-text hover:bg-border"
         }`}
-        onClick={() => router.push("register")}
+        onClick={() => router.push("/register")}
       >
         {buttonText}
       </button>
