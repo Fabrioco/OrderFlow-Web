@@ -1,4 +1,6 @@
 
+import { PLAN_PRICES as CANONICAL_PLAN_PRICES } from "@/lib/plans";
+
 export const PLAN_FEATURES = {
   free: {
     pdv: false,
@@ -29,11 +31,10 @@ export const PLAN_FEATURES = {
 export type PlanType = keyof typeof PLAN_FEATURES;
 export type FeatureType = keyof typeof PLAN_FEATURES.free;
 
-// ✅ Tipado corretamente
 export const PLAN_PRICES: Record<Exclude<PlanType, "free">, number> = {
-  essencial: 19.9,
-  basico: 39.9,
-  pro: 79.9,
+  essencial: CANONICAL_PLAN_PRICES.essencial,
+  basico: CANONICAL_PLAN_PRICES.basico,
+  pro: CANONICAL_PLAN_PRICES.pro,
 };
 
 // ✅ Labels tipados

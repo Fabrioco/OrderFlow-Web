@@ -70,6 +70,10 @@ export type TenantPublic = Pick<
   | "created_at"
 >;
 
+/**
+ * Tipo legado/opcional. A tabela public.subscriptions não existe em todos os
+ * ambientes; o estado atual do plano deve vir de tenants.plan/plan_expires_at.
+ */
 export interface Subscription {
   id: string;
   tenant_id: string;

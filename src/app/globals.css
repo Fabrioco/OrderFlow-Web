@@ -11,8 +11,11 @@
   --color-text-muted: var(--color-text-muted-raw);
   --color-accent: var(--color-accent-raw);
   --color-accent-hover: var(--color-accent-hover-raw);
+  --color-accent-contrast: var(--color-accent-contrast-raw);
   --color-danger: var(--color-danger-raw);
   --color-success: var(--color-success-raw);
+  --color-warning: var(--color-warning-raw);
+  --color-info: var(--color-info-raw);
 
   /* ── Cardápio do cliente (responde ao tema) ── */
   --color-menu-bg: var(--color-menu-bg-raw);
@@ -39,8 +42,11 @@
   --color-text-muted-raw: #94a3b8;
   --color-accent-raw: #8b5cf6;
   --color-accent-hover-raw: #7c3aed;
+  --color-accent-contrast-raw: #ffffff;
   --color-danger-raw: #ef4444;
   --color-success-raw: #22c55e;
+  --color-warning-raw: #f59e0b;
+  --color-info-raw: #3b82f6;
 
   /* Cardápio — light */
   --color-menu-bg-raw: #f5f4f0;
@@ -67,8 +73,11 @@
   --color-text-muted-raw: #52525b;
   --color-accent-raw: #8b5cf6;
   --color-accent-hover-raw: #a78bfa;
+  --color-accent-contrast-raw: #ffffff;
   --color-danger-raw: #f87171;
   --color-success-raw: #4ade80;
+  --color-warning-raw: #fbbf24;
+  --color-info-raw: #60a5fa;
 
   /* Cardápio — dark */
   --color-menu-bg-raw: #131313;
@@ -80,6 +89,26 @@
   --color-menu-text-secondary-raw: #ccc3d8;
   --color-menu-accent-raw: #d2bbff;
   --color-menu-accent-on-raw: #25005a;
+}
+
+/* ── Tema do superadmin ─────────────────────────────────────── */
+.admin-theme {
+  color-scheme: dark;
+  --color-bg-raw: #0b1220;
+  --color-surface-raw: #111a2e;
+  --color-surface-alt-raw: #16213a;
+  --color-border-raw: #1e2a44;
+  --color-border-accent-raw: #8b5cf6;
+  --color-text-raw: #e6ecf5;
+  --color-text-secondary-raw: #94a3b8;
+  --color-text-muted-raw: #7c8aa5;
+  --color-accent-raw: #8b5cf6;
+  --color-accent-hover-raw: #a78bfa;
+  --color-accent-contrast-raw: #020617;
+  --color-danger-raw: #ef4444;
+  --color-success-raw: #22c55e;
+  --color-warning-raw: #f59e0b;
+  --color-info-raw: #3b82f6;
 }
 
 /* ── Transições globais ──────────────────────────────────────── */
@@ -123,4 +152,15 @@
   background: linear-gradient(to right, #c084fc, #8b5cf6);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-theme *,
+  .admin-theme *::before,
+  .admin-theme *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
 }

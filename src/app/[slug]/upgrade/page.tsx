@@ -5,16 +5,15 @@ import { initMercadoPago } from "@mercadopago/sdk-react";
 import { useParams, useRouter } from "next/navigation";
 import {
   Lightning,
-  Sparkle,
-  Buildings,
   ArrowLeftIcon,
   CheckIcon,
   SpinnerIcon,
 } from "@phosphor-icons/react";
 import { useTenant } from "@/hooks/useTenant";
 import { createClient } from "@/utils/supabase/client";
+import { getPlanPrice } from "@/lib/plans";
 
-type PlanType = "essencial" | "basico" | "pro";
+type PlanType = "essencial";
 
 const PLANS: {
   id: PlanType;
@@ -32,7 +31,7 @@ const PLANS: {
   {
     id: "essencial",
     label: "Essencial",
-    price: 29.9,
+    price: getPlanPrice("essencial"),
     description: "Pra quem tá começando",
     icon: <Lightning size={18} weight="duotone" />,
     accentClass: "text-emerald-400",
@@ -45,41 +44,6 @@ const PLANS: {
       "Delivery pelo app ou site",
     ],
   },
-  // {
-  //   id: "basico",
-  //   label: "Básico",
-  //   price: 39.9,
-  //   description: "O mais popular",
-  //   icon: <Sparkle size={18} weight="duotone" />,
-  //   highlight: true,
-  //   accentClass: "text-accent",
-  //   badgeBg: "bg-accent/10",
-  //   ringClass: "ring-accent/20",
-  //   borderActive: "border-accent/50",
-  //   features: [
-  //     "Tudo do Essencial",
-  //     "IA para insights",
-  //     "Relatórios profissionais",
-  //     "Suporte prioritário",
-  //   ],
-  // },
-  // {
-  //   id: "pro",
-  //   label: "Pro",
-  //   price: 79.9,
-  //   description: "Para redes e franquias",
-  //   icon: <Buildings size={18} weight="duotone" />,
-  //   accentClass: "text-amber-400",
-  //   badgeBg: "bg-amber-500/10",
-  //   ringClass: "ring-amber-500/20",
-  //   borderActive: "border-amber-500/40",
-  //   features: [
-  //     "Tudo do Básico",
-  //     "Múltiplas unidades",
-  //     "Gestão de funcionários",
-  //     "Relatórios consolidados",
-  //   ],
-  // },
 ];
 
 export default function UpgradePage() {
@@ -207,7 +171,7 @@ export default function UpgradePage() {
         </p>
 
         {/* Cards de plano */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-12">
+        <div className="grid max-w-md grid-cols-1 gap-5 mb-12">
           {PLANS.map((plan) => {
             const isSelected = selectedPlan === plan.id;
             return (
