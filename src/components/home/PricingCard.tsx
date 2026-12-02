@@ -18,8 +18,8 @@ export function PricingCard({
       }`}
     >
       {highlighted && (
-        <span className="absolute top-4 right-4 text-[10px] font-black uppercase tracking-widest text-menu-text bg-accent px-2 py-1 rounded">
-          Popular
+        <span className="absolute top-4 right-4 text-[10px] font-black uppercase tracking-widest text-menu-text bg-accent px-2 py-1 rounded whitespace-nowrap">
+          Tudo incluso
         </span>
       )}
       <h4 className="text-xl font-bold mb-2 text-text-secondary">{title}</h4>

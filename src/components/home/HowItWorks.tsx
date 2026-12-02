@@ -30,7 +30,7 @@ export function HowItWorks() {
       className="py-24 px-6 max-w-6xl mx-auto scroll-mt-24"
     >
       <div className="text-center mb-14">
-        <span className="text-[10px] uppercase tracking-[0.3em] font-black text-accent">
+        <span className="text-[10px] uppercase tracking-[0.3em] font-black text-accent-hover">
           Como funciona
         </span>
         <h2 className="text-4xl md:text-5xl font-bold mt-4 tracking-tight text-text">
@@ -48,12 +48,15 @@ export function HowItWorks() {
               <div className="w-12 h-12 rounded-xl bg-accent/10 flex items-center justify-center text-accent">
                 {step.icon}
               </div>
-              <span className="text-4xl font-black text-accent/30">
+              <span
+                aria-hidden="true"
+                className="text-4xl font-black text-accent-hover"
+              >
                 {String(index + 1).padStart(2, "0")}
               </span>
             </div>
             <h3 className="text-xl font-bold mb-2 text-text">{step.title}</h3>
-            <p className="text-text-secondary leading-relaxed text-sm">
+            <p className="text-text/85 leading-relaxed text-sm">
               {step.description}
             </p>
           </li>

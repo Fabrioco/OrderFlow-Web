@@ -7,7 +7,7 @@ export function CTA() {
     <section className="py-40 px-6 text-center relative">
       <div className="relative z-10">
         <h2 className="text-4xl md:text-6xl font-bold mb-10 tracking-tight text-text">
-          Pronto para transformar <br /> sua operação?
+          Comece a receber pedidos <br /> hoje.
         </h2>
         <Link
           href="/register"
@@ -28,7 +28,7 @@ export function CTA() {
             href={getWhatsAppUrl()}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-accent font-medium hover:underline"
+            className="inline-flex items-center justify-center min-h-11 px-2 text-accent-hover font-medium hover:underline"
           >
             Prefere conversar? Fale no WhatsApp
           </a>

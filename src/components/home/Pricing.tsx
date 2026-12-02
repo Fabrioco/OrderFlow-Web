@@ -7,7 +7,7 @@ export function PricingGrid() {
       className="py-24 px-6 relative scroll-mt-24"
     >
       <div className="text-center mb-16">
-        <span className="text-[10px] uppercase tracking-[0.3em] font-black text-accent">
+        <span className="text-[10px] uppercase tracking-[0.3em] font-black text-accent-hover">
           Preço
         </span>
         <h2 className="text-4xl md:text-5xl font-bold mt-4 tracking-tight text-text">

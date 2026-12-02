@@ -644,12 +644,12 @@ export function FooterWithModals() {
 
   return (
     <>
-      <footer className="py-12 px-6 md:px-12 border-t border-border flex flex-col md:flex-row justify-between items-center gap-6 text-text-secondary text-[11px] tracking-widest font-bold uppercase">
-        <div className="text-center md:text-left">
+      <footer className="py-12 px-6 md:px-12 border-t border-border flex flex-col md:flex-row justify-between items-center gap-6 text-text/85 text-sm tracking-widest font-bold uppercase">
+        <div className="w-full max-w-full text-center md:w-auto md:text-left">
           <p className="text-text mb-1">The Order Flow</p>
           <p>© 2026 The Order Flow. Todos os direitos reservados.</p>
         </div>
-        <div className="flex flex-wrap justify-center gap-x-6 gap-y-3 md:gap-8">
+        <div className="flex w-full max-w-full flex-wrap justify-center gap-x-6 gap-y-3 md:w-auto md:gap-8">
           {(
             [
               ["terms", "Termos"],
@@ -661,7 +661,7 @@ export function FooterWithModals() {
             <button
               key={key}
               onClick={() => setActive(key)}
-              className="hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 rounded-sm transition-colors"
+              className="inline-flex items-center justify-center min-h-11 px-2 hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 rounded-sm transition-colors"
             >
               {label}
             </button>

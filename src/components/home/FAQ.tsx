@@ -13,11 +13,23 @@ const FAQ_ITEMS = [
   },
   {
     question: "Existe taxa por pedido?",
-    answer: "Não. Você paga apenas R$ 29,90/mês pelo plano Essencial.",
+    answer:
+      "Não cobramos comissão sobre os seus pedidos. Você paga apenas R$ 29,90/mês pelo plano Essencial.",
+  },
+  {
+    question: "E a taxa do Pix ou do cartão?",
+    // TODO(confirmar com o dono)
+    answer:
+      "Se você usar um meio de pagamento online, a taxa dele (Pix, cartão etc.) é cobrada pelo próprio meio de pagamento, não pelo The Order Flow.",
   },
   {
     question: "Posso cancelar quando quiser?",
     answer: "Sim. Não há fidelidade, cancele quando quiser.",
+  },
+  {
+    question: "Funciona no celular?",
+    answer:
+      "Sim. O painel e o cardápio funcionam no navegador do celular, do tablet e do computador.",
   },
   {
     question: "Como falo com vocês?",
@@ -28,14 +40,14 @@ const FAQ_ITEMS = [
           href={getWhatsAppUrl()}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-accent font-medium hover:underline"
+          className="text-accent-hover font-medium hover:underline"
         >
           WhatsApp
         </a>
         , pelo e-mail{" "}
         <a
           href={`mailto:${CONTACT_EMAIL}`}
-          className="text-accent font-medium hover:underline"
+          className="text-accent-hover font-medium hover:underline"
         >
           {CONTACT_EMAIL}
         </a>{" "}
@@ -44,7 +56,7 @@ const FAQ_ITEMS = [
           href={INSTAGRAM_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-accent font-medium hover:underline"
+          className="text-accent-hover font-medium hover:underline"
         >
           {INSTAGRAM_HANDLE}
         </a>
@@ -58,7 +70,7 @@ export function FAQ() {
   return (
     <section id="faq" className="py-24 px-6 max-w-3xl mx-auto scroll-mt-24">
       <div className="text-center mb-14">
-        <span className="text-[10px] uppercase tracking-[0.3em] font-black text-accent">
+        <span className="text-[10px] uppercase tracking-[0.3em] font-black text-accent-hover">
           Perguntas frequentes
         </span>
         <h2 className="text-4xl md:text-5xl font-bold mt-4 tracking-tight text-text">
@@ -80,7 +92,7 @@ export function FAQ() {
                 className="shrink-0 text-accent transition-transform group-open:rotate-180"
               />
             </summary>
-            <div className="px-5 pb-5 text-sm text-text-secondary leading-relaxed">
+            <div className="px-5 pb-5 text-sm text-text/85 leading-relaxed">
               {item.answer}
             </div>
           </details>

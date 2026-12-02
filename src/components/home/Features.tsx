@@ -12,7 +12,7 @@ export function FeaturesGrid() {
       id="features"
     >
       <div className="text-center mb-14">
-        <span className="text-[10px] uppercase tracking-[0.3em] font-black text-accent">
+        <span className="text-[10px] uppercase tracking-[0.3em] font-black text-accent-hover">
           Soluções
         </span>
         <h2 className="text-4xl md:text-5xl font-bold mt-4 tracking-tight text-text">
@@ -20,7 +20,7 @@ export function FeaturesGrid() {
         </h2>
       </div>
 
-      <div className="grid md:grid-cols-3 gap-6">
+      <div className="grid gap-2 md:grid-cols-2 md:gap-x-8">
         <FeatureCard
           icon={<TimerIcon size={24} weight="duotone" />}
           title="Pedidos em tempo real"
@@ -31,11 +31,13 @@ export function FeaturesGrid() {
           title="Cardápio fácil de editar"
           desc="Mude preço, foto e disponibilidade em segundos."
         />
-        <FeatureCard
-          icon={<ChartBarIcon size={24} weight="duotone" />}
-          title="Os números do seu dia"
-          desc="Faturamento, pratos mais vendidos e ticket médio direto no painel."
-        />
+        <div className="md:col-span-2">
+          <FeatureCard
+            icon={<ChartBarIcon size={24} weight="duotone" />}
+            title="Os números do seu dia"
+            desc="Faturamento, pratos mais vendidos e ticket médio direto no painel."
+          />
+        </div>
       </div>
     </section>
   );
