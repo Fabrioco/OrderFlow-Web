@@ -172,7 +172,7 @@ export function OrdersEmptyState({ slug }: OrdersEmptyStateProps) {
         </p>
       </div>
       <button
-        onClick={() => router.push(`/${slug}`)}
+        onClick={() => router.push(`/${slug}/cardapio`)}
         className="px-8 py-3 bg-menu-accent text-menu-accent-on font-black rounded-xl text-xs uppercase tracking-widest hover:scale-105 transition-all"
       >
         Fazer meu primeiro pedido
