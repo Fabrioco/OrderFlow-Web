@@ -14,6 +14,9 @@ import {
   WifiHigh,
   WifiSlash,
   WifiLow,
+  Phone,
+  CheckCircleIcon,
+  XCircleIcon,
 } from "@phosphor-icons/react";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -22,7 +25,14 @@ import { toast } from "sonner";
 import { useTenant } from "@/hooks/useTenant";
 import { PwaInstallBanner } from "@/components/PwaInstallBanner";
 import { useSound } from "@/hooks/useSound";
+import { useOrderBadge } from "@/contexts/OrderBadgeContext";
 import { Order } from "@/types/supabase";
+import { PAYMENT_LABELS } from "@/constants/payment-methods";
+import {
+  ORDERS_ELAPSED_REFRESH_MS,
+  ORDERS_PENDING_DANGER_MS,
+  ORDERS_PENDING_WARNING_MS,
+} from "@/constants/orders-panel";
 import Link from "next/link";
 
 /* ── Types ───────────────────────────────────────────────────── */
@@ -47,7 +57,7 @@ const STATUS_NEXT: Partial<Record<OrderStatus, OrderStatus>> = {
 const STATUS_LABEL: Record<OrderStatus, string> = {
   pending: "Pendente",
   accepted: "Aceito",
-  preparing: "Preparo",
+  preparing: "Em preparo",
   out_for_delivery: "Na entrega",
   delivered: "Entregue",
   cancelled: "Cancelado",
@@ -59,6 +69,17 @@ const STATUS_ACTION: Partial<Record<OrderStatus, string>> = {
   preparing: "Saiu para entrega",
   out_for_delivery: "Marcar entregue",
 };
+
+const STATUS_TOAST: Record<OrderStatus, string> = {
+  pending: "Pedido pendente.",
+  accepted: "Pedido aceito!",
+  preparing: "Pedido em preparo!",
+  out_for_delivery: "Pedido saiu para entrega!",
+  delivered: "Pedido entregue!",
+  cancelled: "Pedido cancelado.",
+};
+
+type OrderFilter = "all" | "pending" | "preparing" | "out_for_delivery";
 
 const STATUS_STYLE: Record<OrderStatus, string> = {
   pending: "bg-amber-500/10  text-amber-400  border-amber-500/20",
@@ -85,12 +106,104 @@ const BASE_DELAY = 1000;
 const MAX_DELAY = 32000;
 const POLLING_INTERVAL = 30000;
 
+function formatCurrency(value: number) {
+  return Number(value).toLocaleString("pt-BR", {
+    style: "currency",
+    currency: "BRL",
+  });
+}
+
+function getPaymentLabel(method: string) {
+  return PAYMENT_LABELS[method]?.label ?? method;
+}
+
+function getElapsedMinutes(createdAt: string, now: number) {
+  return Math.max(
+    0,
+    Math.floor((now - new Date(createdAt).getTime()) / 60000),
+  );
+}
+
+type PendingUrgency = {
+  tone: "normal" | "warning" | "danger";
+  label: string | null;
+  classes: string;
+};
+
+function getPendingUrgency(
+  status: OrderStatus,
+  createdAt: string,
+  now: number,
+): PendingUrgency | null {
+  if (status !== "pending") return null;
+
+  const elapsed = now - new Date(createdAt).getTime();
+
+  if (elapsed >= ORDERS_PENDING_DANGER_MS) {
+    return {
+      tone: "danger",
+      label: "Urgente",
+      classes: "border-red-500/40 bg-red-500/10 text-text",
+    };
+  }
+
+  if (elapsed >= ORDERS_PENDING_WARNING_MS) {
+    return {
+      tone: "warning",
+      label: "Atenção",
+      classes: "border-amber-500/40 bg-amber-500/10 text-text",
+    };
+  }
+
+  return {
+    tone: "normal",
+    label: null,
+    classes: "border-border bg-surface-alt text-text-secondary",
+  };
+}
+
+function showOrderToast(
+  message: string,
+  tone: "success" | "error" = "success",
+) {
+  const Icon = tone === "success" ? CheckCircleIcon : XCircleIcon;
+
+  toast.custom(
+    (id) => (
+      <div
+        role="status"
+        className={`flex w-[min(92vw,22rem)] items-start gap-3 rounded-2xl border bg-surface p-4 text-sm font-semibold text-text shadow-xl ${
+          tone === "success" ? "border-success/40" : "border-danger/40"
+        }`}
+      >
+        <Icon
+          size={20}
+          weight="fill"
+          aria-hidden="true"
+          className={tone === "success" ? "mt-0.5 text-success" : "mt-0.5 text-danger"}
+        />
+        <span className="min-w-0 flex-1 break-words">{message}</span>
+        <button
+          type="button"
+          onClick={() => toast.dismiss(id)}
+          aria-label="Fechar aviso"
+          className="flex size-8 shrink-0 items-center justify-center rounded-lg text-text-secondary transition-colors hover:bg-surface-alt hover:text-text focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+        >
+          <X size={16} weight="bold" aria-hidden="true" />
+        </button>
+      </div>
+    ),
+    { duration: 4000 },
+  );
+}
+
 /* ── Component ───────────────────────────────────────────────── */
 
 export default function Dashboard() {
   const {
     play: playSound,
     enable: enableSound,
+    disable: disableSound,
     unlock: unlockSound,
     enabled: soundEnabled,
     unlocked: soundUnlocked,
@@ -98,11 +211,14 @@ export default function Dashboard() {
   } = useSound();
   const { slug } = useParams<{ slug: string }>();
   const { tenant } = useTenant(slug);
+  const { setPendingCount } = useOrderBadge();
   const supabase = createClient();
 
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [connStatus, setConnStatus] = useState<ConnectionStatus>("connecting");
+  const [filter, setFilter] = useState<OrderFilter>("all");
+  const [now, setNow] = useState(() => Date.now());
 
   const tenantId = tenant?.id ?? null;
 
@@ -184,10 +300,13 @@ export default function Dashboard() {
           table: "orders",
           filter: `tenant_id=eq.${tenantId}`,
         },
-        () => {
+        (payload) => {
           lastEventRef.current = Date.now();
           fetchOrders();
-          playSound();
+
+          if (payload.eventType === "INSERT") {
+            playSound();
+          }
         },
       )
       .subscribe((status, err) => {
@@ -274,6 +393,11 @@ export default function Dashboard() {
   }, [subscribeRealtime]);
 
   useEffect(() => {
+    const interval = setInterval(() => setNow(Date.now()), ORDERS_ELAPSED_REFRESH_MS);
+    return () => clearInterval(interval);
+  }, []);
+
+  useEffect(() => {
     isMountedRef.current = true;
 
     fetchOrders();
@@ -322,10 +446,10 @@ export default function Dashboard() {
         .eq("id", orderId);
 
       if (error) {
-        toast.error("Erro ao atualizar pedido.");
+        showOrderToast("Erro ao atualizar pedido.", "error");
         await fetchOrders();
       } else {
-        toast.success(`Pedido ${STATUS_LABEL[next].toLowerCase()}!`);
+        showOrderToast(STATUS_TOAST[next]);
       }
     },
     [supabase, fetchOrders],
@@ -344,22 +468,45 @@ export default function Dashboard() {
         .eq("id", orderId);
 
       if (error) {
-        toast.error("Erro ao cancelar pedido.");
+        showOrderToast("Erro ao cancelar pedido.", "error");
         await fetchOrders();
       } else {
-        toast.success("Pedido cancelado.");
+        showOrderToast(STATUS_TOAST.cancelled);
       }
     },
     [supabase, fetchOrders],
   );
 
   /* ── Derived ── */
-  const active = orders.filter(
-    (o) => !["delivered", "cancelled"].includes(o.status),
-  );
-  const done = orders.filter((o) =>
-    ["delivered", "cancelled"].includes(o.status),
-  );
+  const pendingOrdersCount = orders.filter(
+    (o) => o.status === "pending",
+  ).length;
+  const preparingOrdersCount = orders.filter((o) =>
+    ["accepted", "preparing"].includes(o.status),
+  ).length;
+  const outForDeliveryCount = orders.filter(
+    (o) => o.status === "out_for_delivery",
+  ).length;
+
+  const active = orders
+    .filter((o) => !["delivered", "cancelled"].includes(o.status))
+    .sort(
+      (a, b) =>
+        new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),
+    );
+  const done = orders
+    .filter((o) => ["delivered", "cancelled"].includes(o.status))
+    .sort(
+      (a, b) =>
+        new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
+    );
+
+  const filteredActive =
+    filter === "all"
+      ? active
+      : filter === "preparing"
+        ? active.filter((o) => ["accepted", "preparing"].includes(o.status))
+        : active.filter((o) => o.status === filter);
 
   const totalDay = orders
     .filter((o) => o.status !== "cancelled")
@@ -377,6 +524,21 @@ export default function Dashboard() {
       return acc + itemsTotal + Number(order.delivery_fee);
     }, 0);
 
+  useEffect(() => {
+    setPendingCount(pendingOrdersCount);
+  }, [pendingOrdersCount, setPendingCount]);
+
+  useEffect(() => {
+    return () => setPendingCount(0);
+  }, [setPendingCount]);
+
+  const filterOptions: { id: OrderFilter; label: string; count: number }[] = [
+    { id: "all", label: "Todos", count: active.length },
+    { id: "pending", label: "Pendentes", count: pendingOrdersCount },
+    { id: "preparing", label: "Em preparo", count: preparingOrdersCount },
+    { id: "out_for_delivery", label: "Na entrega", count: outForDeliveryCount },
+  ];
+
   if (!tenant) {
     return (
       <div className="min-h-screen bg-bg flex items-center justify-center">
@@ -390,27 +552,36 @@ export default function Dashboard() {
       <div className="bg-noise pointer-events-none" />
       <div className="fixed top-[-10%] left-1/2 -translate-x-1/2 w-[1000px] h-[600px] bg-accent/5 blur-[120px] rounded-full pointer-events-none" />
 
-      <section className="lg:ml-64 p-8 md:p-12 relative z-10">
-        <header className="mb-16 flex flex-col md:flex-row md:items-end justify-between gap-6">
-          <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-border bg-surface-alt text-[10px] uppercase tracking-[0.2em] font-bold text-accent mb-4">
-              <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
+      <section className="relative p-4 pt-6 md:p-12 lg:ml-64">
+        <header className="mb-6 flex flex-col justify-between gap-4 md:mb-16 md:flex-row md:items-end md:gap-6">
+          <div className="min-w-0">
+            <div className="mb-2 hidden items-center gap-2 rounded-full border border-border bg-surface-alt px-3 py-1 text-[10px] font-bold uppercase tracking-[0.2em] text-accent md:mb-4 md:inline-flex">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent motion-reduce:animate-none" />
               Painel de Controle
             </div>
-            <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-text capitalize">
-              {tenant?.name} • Pedidos de Hoje
+            <h1 className="break-words text-xl font-bold tracking-tight text-text md:text-4xl lg:text-5xl">
+              {tenant.name} · Pedidos de hoje
             </h1>
+            <p className="mt-1 text-sm text-text-secondary md:hidden">
+              Total hoje:{" "}
+              <span className="font-bold text-text">{formatCurrency(totalDay)}</span>
+            </p>
           </div>
 
-          <div className="flex items-center gap-3">
-            <StatSmall
-              icon={
-                <Timer size={20} weight="duotone" className="text-accent" />
-              }
-              label="Média de Preparo"
-              value="12 MIN"
-            />
-            {/* Indicador de conexão */}
+          <div className="flex flex-wrap items-center gap-2 md:gap-3">
+            <div className="hidden md:block">
+              <StatSmall
+                icon={
+                  <Timer size={20} weight="duotone" className="text-accent" />
+                }
+                label="Média de Preparo"
+                value="12 MIN"
+              />
+            </div>
+            <span className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border bg-surface px-3 text-xs font-semibold text-text-secondary md:hidden">
+              <Timer size={15} weight="duotone" className="text-accent" />
+              Média 12 min
+            </span>
             <ConnectionBadge
               status={connStatus}
               onRetry={() => {
@@ -421,52 +592,104 @@ export default function Dashboard() {
                 subscribeRealtime();
               }}
             />
-            {soundLoaded && (
-              <button
-                onClick={enableSound}
-                disabled={soundEnabled}
-                className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border text-xs font-black uppercase tracking-wider transition-all ${
-                  soundEnabled
-                    ? "border-accent/30 bg-accent/10 text-accent cursor-default"
-                    : "border-border bg-surface text-text-muted hover:border-accent/50 hover:text-accent active:scale-95"
-                }`}
-              >
-                {soundEnabled ? (
-                  <>
-                    <Bell size={16} weight="fill" /> Som ativo
-                  </>
-                ) : (
-                  <>
-                    <BellSlash size={16} weight="duotone" /> Ativar som
-                  </>
-                )}
-              </button>
-            )}{" "}
+            {soundLoaded &&
+              (soundEnabled ? (
+                <button
+                  type="button"
+                  onClick={disableSound}
+                  aria-label="Desligar som de novos pedidos"
+                  title="Desligar som de novos pedidos"
+                  className="flex size-11 items-center justify-center rounded-xl border border-accent/30 bg-accent/10 text-accent transition-colors hover:bg-accent/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 motion-reduce:transition-none"
+                >
+                  <Bell size={18} weight="fill" aria-hidden="true" />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={enableSound}
+                  className="flex min-h-11 items-center gap-2 rounded-xl border border-border bg-surface px-3 text-xs font-bold text-text transition-colors hover:border-accent/50 hover:text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 active:scale-95 motion-reduce:transition-none"
+                >
+                  <BellSlash size={16} weight="duotone" aria-hidden="true" />
+                  <span className="hidden sm:inline">Ativar som</span>
+                  <span className="sm:hidden">Som</span>
+                </button>
+              ))}
           </div>
         </header>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-16">
+        {soundLoaded && !soundEnabled && (
+          <div className="mb-5 flex flex-wrap items-center gap-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 md:hidden">
+            <BellSlash
+              size={22}
+              weight="duotone"
+              className="shrink-0 text-amber-500"
+              aria-hidden="true"
+            />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-bold text-text">Som desligado</p>
+              <p className="text-xs text-text-secondary">
+                Você pode perder pedidos novos.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={enableSound}
+              className="min-h-11 rounded-xl bg-accent px-4 text-xs font-bold text-menu-text transition-colors hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 active:scale-95 motion-reduce:transition-none"
+            >
+              Ativar som
+            </button>
+          </div>
+        )}
+
+        <div className="mb-6 space-y-3 md:hidden">
+          <div
+            className="flex gap-2 overflow-x-auto pb-1"
+            role="group"
+            aria-label="Filtrar pedidos"
+          >
+            {filterOptions.map((option) => {
+              const isActive = filter === option.id;
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  onClick={() => setFilter(option.id)}
+                  aria-pressed={isActive}
+                  className={`flex min-h-11 shrink-0 items-center gap-2 rounded-xl border px-4 text-xs font-bold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 motion-reduce:transition-none ${
+                    isActive
+                      ? "border-accent/40 bg-accent/15 text-text"
+                      : "border-border bg-surface text-text-secondary hover:text-text"
+                  }`}
+                >
+                  {option.label}
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 text-[10px] font-black ${
+                      isActive
+                        ? "bg-accent text-menu-text"
+                        : "bg-surface-alt text-text-secondary"
+                    }`}
+                  >
+                    {option.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="mb-12 hidden grid-cols-1 gap-6 sm:grid-cols-2 md:mb-16 md:grid lg:grid-cols-4">
           <StatCard
             label="Pendentes"
-            value={orders
-              .filter((o) => o.status === "pending")
-              .length.toString()
-              .padStart(2, "0")}
+            value={pendingOrdersCount.toString().padStart(2, "0")}
           />
           <StatCard
             label="Em Preparo"
-            value={orders
-              .filter((o) => ["accepted", "preparing"].includes(o.status))
-              .length.toString()
-              .padStart(2, "0")}
+            value={preparingOrdersCount.toString().padStart(2, "0")}
             highlighted
           />
           <StatCard
             label="Na Entrega"
-            value={orders
-              .filter((o) => o.status === "out_for_delivery")
-              .length.toString()
-              .padStart(2, "0")}
+            value={outForDeliveryCount.toString().padStart(2, "0")}
           />
           <StatCard
             label="Total Hoje"
@@ -478,42 +701,54 @@ export default function Dashboard() {
           />
         </div>
 
-        <div className="flex items-center justify-between mb-8">
-          <h2 className="text-2xl font-bold tracking-tight text-text">
+        <div className="mb-4 flex items-center justify-between gap-3 md:mb-8">
+          <h2 className="text-lg font-bold tracking-tight text-text md:text-2xl">
             Monitor da Cozinha
           </h2>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             {connStatus === "polling" || connStatus === "failed" ? (
-              <span className="text-[10px] font-black text-amber-400 uppercase tracking-wider">
+              <span className="text-[10px] font-black uppercase tracking-wider text-amber-500">
                 Polling 30s
               </span>
             ) : null}
             <button
+              type="button"
               onClick={fetchOrders}
-              className="flex items-center gap-1.5 px-2 py-1 bg-surface-alt border border-border rounded text-[10px] font-black text-accent uppercase tracking-tighter hover:bg-surface transition-colors"
+              className="flex min-h-11 items-center gap-1.5 rounded-xl border border-border bg-surface-alt px-3 text-[10px] font-black uppercase tracking-tight text-accent transition-colors hover:bg-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
             >
-              <ArrowClockwise className={loading ? "animate-spin" : ""} />{" "}
+              <ArrowClockwise
+                className={loading ? "animate-spin motion-reduce:animate-none" : ""}
+                aria-hidden="true"
+              />{" "}
               Atualizar
             </button>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-          {active.map((order) => (
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-6 xl:grid-cols-3">
+          {filteredActive.map((order) => (
             <OrderCard
               key={order.id}
               order={order}
+              now={now}
               onUpdateStatus={handleUpdateStatus}
               onCancel={handleCancelOrder}
               slug={slug}
             />
           ))}
 
-          {active.length === 0 && !loading && (
-            <div className="col-span-full py-20 border border-dashed border-border rounded-3xl flex flex-col items-center justify-center text-text-muted">
-              <Receipt size={48} weight="thin" className="mb-4 opacity-20" />
+          {filteredActive.length === 0 && !loading && (
+            <div className="col-span-full flex flex-col items-center justify-center rounded-3xl border border-dashed border-border py-16 text-text-secondary md:py-20">
+              <Receipt
+                size={48}
+                weight="thin"
+                className="mb-4 opacity-30"
+                aria-hidden="true"
+              />
               <p className="font-medium tracking-tight">
-                Nenhum pedido na fila agora.
+                {filter === "all"
+                  ? "Nenhum pedido na fila agora."
+                  : "Nenhum pedido neste filtro."}
               </p>
             </div>
           )}
@@ -521,14 +756,15 @@ export default function Dashboard() {
 
         {done.length > 0 && (
           <>
-            <h2 className="text-xl font-bold tracking-tight text-text-secondary mt-16 mb-6">
+            <h2 className="mb-6 mt-12 text-xl font-bold tracking-tight text-text-secondary md:mt-16">
               Finalizados hoje
             </h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4 xl:grid-cols-3">
               {done.slice(0, 9).map((order) => (
                 <OrderCard
                   key={order.id}
                   order={order}
+                  now={now}
                   onUpdateStatus={handleUpdateStatus}
                   onCancel={handleCancelOrder}
                   compact
@@ -572,7 +808,7 @@ function ConnectionBadge({
     connecting: {
       icon: <WifiLow size={14} className="animate-pulse" />,
       label: "Conectando...",
-      cls: "border-border text-text-muted bg-surface",
+      cls: "border-border text-text-secondary bg-surface",
     },
     live: {
       icon: <WifiHigh size={14} />,
@@ -620,52 +856,80 @@ function ConnectionBadge({
 
 function OrderCard({
   order,
+  now,
   onUpdateStatus,
   onCancel,
   compact = false,
   slug,
 }: {
   order: Order;
+  now: number;
   onUpdateStatus: (id: string, status: OrderStatus) => void;
   onCancel: (id: string) => void;
   compact?: boolean;
   slug?: string;
 }) {
   const [showDetails, setShowDetails] = useState(false);
+  const [confirmCancel, setConfirmCancel] = useState(false);
   const isDone = ["delivered", "cancelled"].includes(order.status);
   const hasNext = !!STATUS_NEXT[order.status];
-  const whatsapp = `https://wa.me/55${order.customers?.phone.replace(/\D/g, "")}`;
+  const elapsedMinutes = getElapsedMinutes(order.created_at, now);
+  const urgency = getPendingUrgency(order.status, order.created_at, now);
+  const phoneDigits = order.customers?.phone?.replace(/\D/g, "") ?? "";
+  const whatsapp = `https://wa.me/55${phoneDigits}`;
+  const telHref = phoneDigits ? `tel:${phoneDigits}` : null;
+  const mapQuery = order.delivery_address
+    ? [
+        order.delivery_address.street,
+        order.delivery_address.number,
+        order.delivery_address.neighborhood,
+      ]
+        .filter(Boolean)
+        .join(", ")
+    : "";
+  const mapUrl = mapQuery
+    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}`
+    : null;
 
   return (
     <>
       <div
-        className={`group relative overflow-hidden rounded-[32px] border border-white/10 bg-surface/50 backdrop-blur-md p-5 transition-all duration-300 hover:border-accent/40 hover:shadow-2xl hover:shadow-accent/5 ${
-          compact
-            ? "opacity-75 hover:opacity-100 scale-[0.98] hover:scale-100"
-            : ""
+        className={`group relative overflow-hidden rounded-2xl border border-border bg-surface p-4 transition-colors hover:border-accent/40 md:rounded-[32px] md:p-5 ${
+          compact ? "opacity-80 hover:opacity-100" : ""
         }`}
       >
-        <div className="absolute -top-24 -right-24 h-48 w-48 rounded-full bg-accent/10 blur-[60px] transition-opacity group-hover:opacity-100" />
+        <div className="pointer-events-none absolute -right-24 -top-24 h-48 w-48 rounded-full bg-accent/10 blur-[60px]" />
 
-        <div className="flex items-start justify-between mb-4">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <span className="inline-flex items-center rounded-full bg-accent/10 px-2.5 py-0.5 text-[10px] font-bold text-accent uppercase tracking-tighter border border-accent/20">
+        <div className="mb-4 flex items-start justify-between gap-3">
+          <div className="min-w-0 flex-1 space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center rounded-full border border-accent/20 bg-accent/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-tighter text-accent">
                 #{String(order.order_number).padStart(4, "0")}
               </span>
-              <span className="text-[10px] font-medium text-text-muted">
+              <span className="text-[11px] font-medium text-text-secondary">
                 {format(new Date(order.created_at), "HH:mm")}
               </span>
+              {!isDone && (
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold ${urgency?.classes ?? "border-border bg-surface-alt text-text-secondary"}`}
+                >
+                  {urgency?.tone !== "normal" && urgency?.tone ? (
+                    <Timer size={12} weight="fill" aria-hidden="true" />
+                  ) : null}
+                  há {elapsedMinutes} min
+                  {urgency?.label ? ` · ${urgency.label}` : ""}
+                </span>
+              )}
             </div>
-            <h3 className="text-lg font-black text-text tracking-tight truncate max-w-[160px]">
+            <h3 className="line-clamp-2 break-words text-base font-black tracking-tight text-text md:text-lg">
               {order.customers?.name ?? "Cliente"}
             </h3>
             {order.bills?.tables && (
-              <span className="text-[11px] text-accent font-bold">
+              <span className="text-[11px] font-bold text-accent">
                 {order.bills.tables.label ??
                   `Mesa ${order.bills.tables.number}`}
               </span>
-            )}{" "}
+            )}
           </div>
           <StatusBadge status={order.status} />
         </div>
@@ -682,23 +946,23 @@ function OrderCard({
             return (
               <div
                 key={item.id}
-                className="group/item relative pl-3 border-l-2 border-white/5 hover:border-accent/30 transition-colors"
+                className="relative border-l-2 border-border pl-3"
               >
-                <div className="flex justify-between items-center text-sm">
-                  <span className="text-text-secondary font-medium">
-                    <b className="text-text mr-1">{item.quantity}x</b>{" "}
+                <div className="flex items-start justify-between gap-3 text-sm">
+                  <span className="min-w-0 break-words font-medium text-text-secondary">
+                    <b className="mr-1 text-text">{item.quantity}x</b>{" "}
                     {item.product_name}
                   </span>
-                  <span className="text-[11px] font-mono text-text-muted">
-                    R$ {itemTotal.toFixed(2).replace(".", ",")}
+                  <span className="shrink-0 whitespace-nowrap text-[11px] font-semibold text-text">
+                    {formatCurrency(itemTotal)}
                   </span>
                 </div>
                 {item.selected_addons && item.selected_addons.length > 0 && (
-                  <div className="flex flex-wrap gap-1 mt-1">
+                  <div className="mt-1 flex flex-wrap gap-1">
                     {item.selected_addons.map((addon) => (
                       <span
                         key={addon.name}
-                        className="text-[9px] px-1.5 py-0.5 rounded-md bg-white/5 text-text-muted border border-white/5"
+                        className="rounded-md border border-border bg-surface-alt px-1.5 py-0.5 text-[9px] font-medium text-text"
                       >
                         +{addon.name}
                       </span>
@@ -709,69 +973,72 @@ function OrderCard({
             );
           })}
           {order.order_items?.length > 2 && (
-            <p className="text-[10px] text-accent font-bold pl-3 mt-1 tracking-widest uppercase">
+            <p className="mt-1 pl-3 text-[10px] font-bold uppercase tracking-widest text-accent">
               + {order.order_items.length - 2} itens...
             </p>
           )}
         </div>
 
         {order.delivery_address && !compact && (
-          <div className="flex items-center gap-2 mb-5 p-3 rounded-2xl bg-white/[0.03] border border-white/5">
-            <MapPin size={14} className="text-accent shrink-0" />
-            <span className="text-xs text-text-secondary truncate">
+          <div className="mb-4 flex items-start gap-2 rounded-2xl border border-border bg-surface-alt p-3">
+            <MapPin
+              size={14}
+              className="mt-0.5 shrink-0 text-accent"
+              aria-hidden="true"
+            />
+            <span className="line-clamp-2 break-words text-xs text-text-secondary">
               {order.delivery_address.street}, {order.delivery_address.number}
             </span>
           </div>
         )}
 
-        <div className="flex items-center justify-between py-4 border-t border-white/5">
-          <div className="flex flex-col">
-            <span className="text-[9px] uppercase font-black tracking-widest text-text-muted">
+        <div className="flex items-end justify-between gap-3 border-t border-border py-4">
+          <div className="flex min-w-0 flex-col">
+            <span className="text-[9px] font-black uppercase tracking-widest text-text-secondary">
               Pagamento
             </span>
-            <span className="text-xs font-bold text-text-secondary">
-              {order.payment_method === "pix" ? "PIX" : "Cartão/Dinheiro"}
+            <span className="break-words text-xs font-bold text-text">
+              {getPaymentLabel(order.payment_method)}
             </span>
           </div>
-          <div className="text-right">
-            <span className="text-[9px] uppercase font-black tracking-widest text-text-muted block">
+          <div className="shrink-0 text-right">
+            <span className="block text-[9px] font-black uppercase tracking-widest text-text-secondary">
               Total
             </span>
-            <span className="text-xl font-black text-text tracking-tighter">
-              R$ {Number(order.total).toFixed(2).replace(".", ",")}
+            <span className="whitespace-nowrap text-xl font-black tracking-tighter text-text">
+              {formatCurrency(Number(order.total))}
             </span>
           </div>
         </div>
 
         {!compact ? (
-          <div className="flex flex-col gap-3 mt-2">
+          <div className="mt-2 flex flex-col gap-3">
             <div className="grid grid-cols-2 gap-3">
               <button
+                type="button"
                 onClick={() => setShowDetails(true)}
-                className="flex items-center justify-center py-3 rounded-2xl font-bold bg-white/5 border border-white/10 text-text text-xs hover:bg-white/10 transition-all active:scale-95"
+                className="flex min-h-11 items-center justify-center rounded-2xl border border-border bg-surface-alt px-3 text-xs font-bold text-text transition-colors hover:bg-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 active:scale-95 motion-reduce:transition-none"
               >
                 Detalhes
               </button>
               <Link
                 href={`/${slug}/painel/print/${order.id}`}
-                className="flex items-center justify-center gap-1.5 py-3 rounded-2xl font-bold bg-white/5 border border-white/10 text-text text-xs hover:bg-white/10 transition-all active:scale-95"
+                className="flex min-h-11 items-center justify-center gap-1.5 rounded-2xl border border-border bg-surface-alt px-3 text-xs font-bold text-text transition-colors hover:bg-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 active:scale-95 motion-reduce:transition-none"
               >
-                <PrinterIcon size={14} weight="bold" />
+                <PrinterIcon size={14} weight="bold" aria-hidden="true" />
                 Imprimir
               </Link>
               <div className="col-span-2">
                 {hasNext ? (
                   <button
+                    type="button"
                     onClick={() => onUpdateStatus(order.id, order.status)}
-                    className="relative w-full py-3 rounded-2xl font-bold text-xs bg-accent text-menu-text shadow-lg shadow-accent/20 hover:brightness-110 active:scale-95 overflow-hidden group/btn"
+                    className="w-full min-h-12 rounded-2xl bg-accent px-3 py-3 text-xs font-bold text-menu-text shadow-lg shadow-accent/20 transition-colors hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 active:scale-95 motion-reduce:transition-none"
                   >
-                    <span className="relative z-10">
-                      {STATUS_ACTION[order.status]}
-                    </span>
-                    <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover/btn:animate-[shimmer_1.5s_infinite]" />
+                    {STATUS_ACTION[order.status]}
                   </button>
                 ) : (
-                  <div className="w-full py-3 rounded-2xl font-bold text-[10px] text-center bg-white/5 text-text-muted border border-white/5 uppercase tracking-widest">
+                  <div className="w-full rounded-2xl border border-border bg-surface-alt py-3 text-center text-[10px] font-bold uppercase tracking-widest text-text-secondary">
                     {STATUS_LABEL[order.status]}
                   </div>
                 )}
@@ -779,22 +1046,20 @@ function OrderCard({
             </div>
             {order.status === "pending" && (
               <button
-                onClick={() => onCancel(order.id)}
-                className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl font-bold text-[10px] uppercase tracking-widest bg-red-500/5 border border-red-500/10 text-red-500/60 hover:bg-red-500/10 hover:border-red-500/30 hover:text-red-500 transition-all duration-200 active:scale-[0.98] group/cancel"
+                type="button"
+                onClick={() => setConfirmCancel(true)}
+                className="flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl border border-border bg-transparent px-3 py-3 text-[10px] font-bold uppercase tracking-widest text-text-secondary transition-colors hover:border-red-500/30 hover:text-red-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500/70 active:scale-[0.98] motion-reduce:transition-none"
               >
-                <X
-                  size={14}
-                  weight="bold"
-                  className="opacity-50 group-hover/cancel:opacity-100"
-                />
-                Cancelar Pedido
+                <X size={14} weight="bold" aria-hidden="true" />
+                Cancelar pedido
               </button>
             )}
           </div>
         ) : (
           <button
+            type="button"
             onClick={() => setShowDetails(true)}
-            className="w-full py-2 text-[10px] text-center font-black uppercase tracking-widest text-text-muted hover:text-accent transition-colors"
+            className="flex min-h-11 w-full items-center justify-center text-[10px] font-black uppercase tracking-widest text-text-secondary transition-colors hover:text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
           >
             Expandir Pedido
           </button>
@@ -802,166 +1067,269 @@ function OrderCard({
       </div>
 
       {showDetails && (
-        <div className="fixed inset-0 z-[100] flex justify-end">
+        <div className="fixed inset-0 z-[110] flex justify-end">
           <div
             className="absolute inset-0 bg-bg/80 backdrop-blur-sm"
             onClick={() => setShowDetails(false)}
           />
-          <div className="relative w-full max-w-md bg-surface border-l border-border h-screen p-8 shadow-2xl overflow-y-auto animate-in slide-in-from-right duration-300">
-            <div className="flex justify-between items-center mb-8">
-              <div>
-                <p className="text-[10px] font-black text-accent uppercase tracking-widest mb-1">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="order-details-title"
+            className="relative h-dvh w-full overflow-y-auto border-l border-border bg-surface p-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl animate-in slide-in-from-right duration-300 motion-reduce:animate-none md:max-w-md md:p-8"
+          >
+            <div className="mb-6 flex items-center justify-between gap-3 md:mb-8">
+              <div className="min-w-0">
+                <p className="mb-1 text-[10px] font-black uppercase tracking-widest text-accent">
                   Pedido #{String(order.order_number).padStart(4, "0")}
                 </p>
-                <h2 className="text-2xl font-bold tracking-tighter text-text">
+                <h2
+                  id="order-details-title"
+                  className="text-2xl font-bold tracking-tighter text-text"
+                >
                   Detalhes
                 </h2>
               </div>
               <button
+                type="button"
                 onClick={() => setShowDetails(false)}
-                className="p-2 hover:bg-surface-alt rounded-full text-text transition-colors"
+                aria-label="Fechar detalhes do pedido"
+                className="flex size-11 shrink-0 items-center justify-center rounded-full text-text transition-colors hover:bg-surface-alt focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
               >
-                <X size={22} />
+                <X size={22} aria-hidden="true" />
               </button>
             </div>
 
-            <div className="mb-6 p-5 rounded-2xl bg-surface-alt border border-border">
-              <p className="text-[10px] font-black text-accent uppercase tracking-widest mb-3">
+            <div className="mb-6 rounded-2xl border border-border bg-surface-alt p-4 md:p-5">
+              <p className="mb-3 text-[10px] font-black uppercase tracking-widest text-accent">
                 Cliente
               </p>
-              <h4 className="text-base font-bold text-text">
+              <h4 className="break-words text-base font-bold text-text">
                 {order.customers?.name}
               </h4>
-              <p className="text-text-secondary text-sm mb-4">
+              <p className="mb-4 break-words text-sm text-text-secondary">
                 {order.customers?.phone}
               </p>
-              <a
-                href={whatsapp}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-2 px-4 py-2 bg-[#25D366] text-menu-text rounded-lg font-bold text-xs hover:scale-105 transition-all"
-              >
-                <WhatsappLogo size={16} weight="fill" /> Abrir WhatsApp
-              </a>
+              <div className="flex flex-wrap gap-2">
+                {telHref && (
+                  <a
+                    href={telHref}
+                    className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-surface px-4 text-xs font-bold text-text transition-colors hover:bg-surface-alt focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+                  >
+                    <Phone size={16} weight="fill" aria-hidden="true" />
+                    Ligar
+                  </a>
+                )}
+                {phoneDigits && (
+                  <a
+                    href={whatsapp}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#25D366] px-4 text-xs font-bold text-menu-text transition-colors hover:brightness-105 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+                  >
+                    <WhatsappLogo size={16} weight="fill" aria-hidden="true" />
+                    WhatsApp
+                  </a>
+                )}
+              </div>
             </div>
 
             {order.delivery_address && (
-              <div className="mb-6 p-5 rounded-2xl bg-surface-alt border border-border">
-                <p className="text-[10px] font-black text-text-muted uppercase tracking-widest mb-3">
+              <div className="mb-6 rounded-2xl border border-border bg-surface-alt p-4 md:p-5">
+                <p className="mb-3 text-[10px] font-black uppercase tracking-widest text-text-secondary">
                   Endereço
                 </p>
                 <div className="flex gap-3 text-text">
-                  <MapPin size={18} className="text-accent mt-0.5 shrink-0" />
-                  <div className="text-sm">
-                    <p className="font-bold">
+                  <MapPin
+                    size={18}
+                    className="mt-0.5 shrink-0 text-accent"
+                    aria-hidden="true"
+                  />
+                  <div className="min-w-0 text-sm">
+                    <p className="break-words font-bold">
                       {order.delivery_address.street},{" "}
                       {order.delivery_address.number}
                       {order.delivery_address.complement
                         ? ` — ${order.delivery_address.complement}`
                         : ""}
                     </p>
-                    <p className="text-text-secondary">
+                    <p className="break-words text-text-secondary">
                       {order.delivery_address.neighborhood}
                     </p>
                   </div>
                 </div>
+                {mapUrl && (
+                  <a
+                    href={mapUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-surface px-4 text-xs font-bold text-accent transition-colors hover:bg-bg focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+                  >
+                    <MapPin size={16} weight="fill" aria-hidden="true" />
+                    Abrir no mapa
+                  </a>
+                )}
               </div>
             )}
 
             <div className="mb-6">
-              <p className="text-[10px] font-black text-text-muted uppercase tracking-widest mb-3">
+              <p className="mb-3 text-[10px] font-black uppercase tracking-widest text-text-secondary">
                 Itens
               </p>
               <div className="space-y-2">
-                {order.order_items?.map((item) => (
-                  <div
-                    key={item.id}
-                    className="p-4 border border-border rounded-xl bg-bg/50"
-                  >
-                    <div className="flex justify-between font-bold text-sm text-text">
-                      <span>
-                        {item.quantity}× {item.product_name}
-                      </span>
-                      <span>
-                        R${" "}
-                        {(item.unit_price * item.quantity)
-                          .toFixed(2)
-                          .replace(".", ",")}
-                      </span>
+                {order.order_items?.map((item) => {
+                  const addonsTotal =
+                    item.selected_addons?.reduce(
+                      (sum, addon) => sum + Number(addon.price),
+                      0,
+                    ) ?? 0;
+                  const itemTotal =
+                    (Number(item.unit_price) + addonsTotal) *
+                    Number(item.quantity);
+
+                  return (
+                    <div
+                      key={item.id}
+                      className="rounded-xl border border-border bg-bg/50 p-4"
+                    >
+                      <div className="flex items-start justify-between gap-3 text-sm font-bold text-text">
+                        <span className="min-w-0 break-words">
+                          {item.quantity}× {item.product_name}
+                        </span>
+                        <span className="shrink-0 whitespace-nowrap">
+                          {formatCurrency(itemTotal)}
+                        </span>
+                      </div>
+                      {item.selected_addons?.map((addon) => (
+                        <p
+                          key={addon.name}
+                          className="ml-3 mt-1 break-words text-[11px] text-text-secondary"
+                        >
+                          + {addon.name} · {formatCurrency(Number(addon.price))}
+                        </p>
+                      ))}
+                      {item.observation && (
+                        <p className="ml-3 mt-1 break-words text-[11px] italic text-text-secondary">
+                          "{item.observation}"
+                        </p>
+                      )}
                     </div>
-                    {item.selected_addons?.map((addon) => (
-                      <p
-                        key={addon.name}
-                        className="text-[11px] text-text-secondary mt-1 ml-3"
-                      >
-                        + {addon.name} · R${" "}
-                        {addon.price.toFixed(2).replace(".", ",")}
-                      </p>
-                    ))}
-                    {item.observation && (
-                      <p className="text-[11px] text-text-muted italic mt-1 ml-3">
-                        "{item.observation}"
-                      </p>
-                    )}
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
 
             {order.observation && (
-              <div className="mb-6 p-4 rounded-xl border border-border bg-surface-alt">
-                <p className="text-[10px] font-black text-text-muted uppercase tracking-widest mb-1">
-                  Observação
+              <div className="mb-6 rounded-xl border border-accent/40 bg-accent/10 p-4">
+                <p className="mb-1 text-[10px] font-black uppercase tracking-widest text-accent">
+                  Observação do cliente
                 </p>
-                <p className="text-sm text-text-secondary italic">
+                <p className="break-words text-sm italic text-text">
                   "{order.observation}"
                 </p>
               </div>
             )}
 
-            <div className="pt-5 border-t border-border space-y-2">
-              <div className="flex justify-between text-sm">
+            <div className="space-y-2 border-t border-border pt-5">
+              <div className="flex justify-between gap-3 text-sm">
+                <span className="text-text-secondary">Pagamento</span>
+                <span className="max-w-[60%] break-words text-right font-semibold text-text">
+                  {getPaymentLabel(order.payment_method)}
+                </span>
+              </div>
+              <div className="flex justify-between gap-3 text-sm">
                 <span className="text-text-secondary">Subtotal</span>
-                <span>
-                  R$ {Number(order.subtotal).toFixed(2).replace(".", ",")}
+                <span className="whitespace-nowrap text-text">
+                  {formatCurrency(Number(order.subtotal))}
                 </span>
               </div>
-              <div className="flex justify-between text-sm">
+              <div className="flex justify-between gap-3 text-sm">
                 <span className="text-text-secondary">Entrega</span>
-                <span>
-                  R$ {Number(order.delivery_fee).toFixed(2).replace(".", ",")}
+                <span className="whitespace-nowrap text-text">
+                  {formatCurrency(Number(order.delivery_fee))}
                 </span>
               </div>
-              <div className="flex justify-between text-xl font-bold text-accent pt-3">
+              <div className="flex justify-between gap-3 pt-3 text-xl font-bold text-accent">
                 <span>Total</span>
-                <span>
-                  R$ {Number(order.total).toFixed(2).replace(".", ",")}
+                <span className="whitespace-nowrap">
+                  {formatCurrency(Number(order.total))}
                 </span>
               </div>
             </div>
 
             {hasNext && (
               <button
+                type="button"
                 onClick={() => {
                   onUpdateStatus(order.id, order.status);
                   setShowDetails(false);
                 }}
-                className="w-full mt-8 py-3.5 rounded-2xl font-bold text-sm bg-accent text-menu-text hover:brightness-110 active:scale-[0.98] transition-all shadow-lg shadow-accent/20"
+                className="mt-8 min-h-12 w-full rounded-2xl bg-accent px-3 py-3.5 text-sm font-bold text-menu-text shadow-lg shadow-accent/20 transition-colors hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 active:scale-[0.98] motion-reduce:transition-none"
               >
                 {STATUS_ACTION[order.status]}
               </button>
             )}
             {order.status === "pending" && (
               <button
+                type="button"
                 onClick={() => {
-                  onCancel(order.id);
+                  setConfirmCancel(true);
                   setShowDetails(false);
                 }}
-                className="w-full mt-2 py-2.5 rounded-2xl font-bold text-sm border border-red-500/30 text-red-400 hover:bg-red-500/10 transition-all"
+                className="mt-2 min-h-11 w-full rounded-2xl border border-border bg-transparent px-3 py-2.5 text-sm font-bold text-text-secondary transition-colors hover:border-red-500/30 hover:text-red-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500/70 motion-reduce:transition-none"
               >
                 Recusar pedido
               </button>
             )}
+          </div>
+        </div>
+      )}
+
+      {confirmCancel && (
+        <div className="fixed inset-0 z-[130] flex items-end justify-center p-4 sm:items-center">
+          <div
+            className="absolute inset-0 bg-bg/80 backdrop-blur-sm"
+            onClick={() => setConfirmCancel(false)}
+          />
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby={`cancel-order-title-${order.id}`}
+            aria-describedby={`cancel-order-desc-${order.id}`}
+            className="relative w-full max-w-sm rounded-2xl border border-border bg-surface p-5 shadow-2xl"
+          >
+            <h3
+              id={`cancel-order-title-${order.id}`}
+              className="text-lg font-bold text-text"
+            >
+              Cancelar pedido?
+            </h3>
+            <p
+              id={`cancel-order-desc-${order.id}`}
+              className="mt-2 text-sm text-text-secondary"
+            >
+              O pedido será marcado como cancelado e esta ação não pode ser
+              desfeita.
+            </p>
+            <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                onClick={() => setConfirmCancel(false)}
+                className="min-h-11 rounded-xl border border-border bg-surface px-4 text-sm font-bold text-text transition-colors hover:bg-surface-alt focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+              >
+                Manter pedido
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onCancel(order.id);
+                  setConfirmCancel(false);
+                }}
+                className="min-h-11 rounded-xl border border-red-500/30 bg-red-500/10 px-4 text-sm font-bold text-red-500 transition-colors hover:bg-red-500/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500/70"
+              >
+                Sim, cancelar
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -974,7 +1342,7 @@ function OrderCard({
 function StatusBadge({ status }: { status: OrderStatus }) {
   return (
     <div
-      className={`px-3 py-1 rounded-lg text-[10px] font-black uppercase border ${STATUS_STYLE[status]}`}
+      className={`shrink-0 whitespace-nowrap rounded-lg border px-2.5 py-1 text-[10px] font-black uppercase ${STATUS_STYLE[status]}`}
     >
       {STATUS_LABEL[status]}
     </div>
@@ -994,7 +1362,7 @@ function StatSmall({
     <div className="bg-surface border border-border px-4 py-2.5 rounded-xl flex items-center gap-3">
       {icon}
       <div className="flex flex-col">
-        <span className="text-[10px] font-black text-text-muted uppercase leading-none mb-1">
+        <span className="mb-1 text-[10px] font-black uppercase leading-none text-text-secondary">
           {label}
         </span>
         <span className="text-sm font-bold text-text tracking-tight">
@@ -1021,7 +1389,7 @@ function StatCard({
       className={`p-8 rounded-2xl border border-border bg-surface transition-all ${highlighted ? "border-accent/30 ring-1 ring-accent/10" : ""}`}
     >
       <p
-        className={`text-[10px] font-black uppercase tracking-[0.2em] mb-4 ${highlighted ? "text-accent" : "text-text-muted"}`}
+        className={`mb-4 text-[10px] font-black uppercase tracking-[0.2em] ${highlighted ? "text-accent" : "text-text-secondary"}`}
       >
         {label}
       </p>

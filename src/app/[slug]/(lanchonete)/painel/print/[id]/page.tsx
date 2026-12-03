@@ -5,13 +5,18 @@ import { useParams, useRouter } from "next/navigation";
 import { createClient } from "@/utils/supabase/client";
 import { ArrowLeft, Printer } from "@phosphor-icons/react";
 import { type Order } from "@/types/supabase";
+import { PAYMENT_LABELS } from "@/constants/payment-methods";
+
+type PrintOrder = Order & {
+  tenants?: { name: string | null } | null;
+};
 
 export default function PrintPage() {
   const { slug, id } = useParams<{ slug: string; id: string }>();
   const router = useRouter();
   const supabase = createClient();
 
-  const [order, setOrder] = useState<Order | null>(null);
+  const [order, setOrder] = useState<PrintOrder | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -21,7 +26,7 @@ export default function PrintPage() {
         .select("*, customers(name, phone), order_items(*), tenants(name)")
         .eq("id", id)
         .single();
-      setOrder((data as Order) ?? null);
+      setOrder((data as PrintOrder) ?? null);
       setLoading(false);
     }
     fetchOrder();
@@ -42,6 +47,10 @@ export default function PrintPage() {
       </div>
     );
   }
+
+  const paymentLabel = (
+    PAYMENT_LABELS[order.payment_method]?.label ?? order.payment_method
+  ).toUpperCase();
 
   return (
     <>
@@ -72,9 +81,10 @@ export default function PrintPage() {
         <div
           id="receipt"
           style={{
-            width: "300px",
+            width: "100%",
+            maxWidth: "78mm",
             boxSizing: "border-box",
-            padding: "16px",
+            padding: "12px",
             fontFamily: "'Courier New', monospace",
             color: "#000",
             background: "#fff",
@@ -96,13 +106,15 @@ export default function PrintPage() {
           >
             <div
               style={{
-                fontSize: "20px", // Aumentei um pouco
-                fontWeight: "900", // Extra negrito
+                fontSize: "18px",
+                fontWeight: "900",
                 textTransform: "uppercase",
+                lineHeight: 1.15,
+                overflowWrap: "anywhere",
+                wordBreak: "break-word",
               }}
             >
-              {/* Pega o nome do restaurante do banco de dados */}
-              The Order Flow
+              {order.tenants?.name ?? "The Order Flow"}
             </div>
             <div
               style={{ fontSize: "12px", marginTop: "2px", fontWeight: "bold" }}
@@ -154,11 +166,14 @@ export default function PrintPage() {
                     fontWeight: "900", // Mais peso no item principal
                   }}
                 >
-                  <span>
+                  <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>
                     {item.quantity}x {item.product_name}
                   </span>
-                  <span>
-                    R$ {Number(item.unit_price).toFixed(2).replace(".", ",")}
+                  <span style={{ whiteSpace: "nowrap", marginLeft: "8px" }}>
+                    {Number(item.unit_price).toLocaleString("pt-BR", {
+                      style: "currency",
+                      currency: "BRL",
+                    })}
                   </span>
                 </div>
 
@@ -174,9 +189,14 @@ export default function PrintPage() {
                       fontWeight: "bold",
                     }}
                   >
-                    <span>+ {addon.name}</span>
-                    <span>
-                      R$ {Number(addon.price).toFixed(2).replace(".", ",")}
+                    <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>
+                      + {addon.name}
+                    </span>
+                    <span style={{ whiteSpace: "nowrap", marginLeft: "8px" }}>
+                      {Number(addon.price).toLocaleString("pt-BR", {
+                        style: "currency",
+                        currency: "BRL",
+                      })}
                     </span>
                   </div>
                 ))}
@@ -221,17 +241,23 @@ export default function PrintPage() {
             <div
               style={{
                 display: "flex",
+                flexWrap: "wrap",
                 justifyContent: "space-between",
+                gap: "2px",
                 marginBottom: "4px",
               }}
             >
               <span>FORMA DE PAGTO:</span>
-              <span style={{ textAlign: "right" }}>
-                {order.payment_method === "credit_card" && "CARTÃO (ONLINE)"}
-                {order.payment_method === "pix" && "PIX (NA ENTREGA)"}
-                {order.payment_method === "cash" && "DINHEIRO (NA ENTREGA)"}
-                {order.payment_method === "card_on_delivery" &&
-                  "CARTÃO (NA ENTREGA)"}
+              <span
+                style={{
+                  textAlign: "right",
+                  whiteSpace: "nowrap",
+                  fontSize: "11px",
+                  marginLeft: "auto",
+                  maxWidth: "100%",
+                }}
+              >
+                {paymentLabel}
               </span>
             </div>
 
@@ -239,25 +265,32 @@ export default function PrintPage() {
               style={{
                 display: "flex",
                 justifyContent: "space-between",
+                gap: "4px",
                 marginBottom: "4px",
               }}
             >
               <span>SUBTOTAL:</span>
-              <span>
-                R${" "}
-                {Number(order.subtotal || 0)
-                  .toFixed(2)
-                  .replace(".", ",")}
+              <span style={{ whiteSpace: "nowrap" }}>
+                {Number(order.subtotal || 0).toLocaleString("pt-BR", {
+                  style: "currency",
+                  currency: "BRL",
+                })}
               </span>
             </div>
 
-            <div style={{ display: "flex", justifyContent: "space-between" }}>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                gap: "4px",
+              }}
+            >
               <span>TAXA ENTREGA:</span>
-              <span>
-                R${" "}
-                {Number(order.delivery_fee || 0)
-                  .toFixed(2)
-                  .replace(".", ",")}
+              <span style={{ whiteSpace: "nowrap" }}>
+                {Number(order.delivery_fee || 0).toLocaleString("pt-BR", {
+                  style: "currency",
+                  currency: "BRL",
+                })}
               </span>
             </div>
           </div>
@@ -274,7 +307,12 @@ export default function PrintPage() {
             }}
           >
             <span>TOTAL:</span>
-            <span>R$ {Number(order.total).toFixed(2).replace(".", ",")}</span>
+            <span style={{ whiteSpace: "nowrap", marginLeft: "8px" }}>
+              {Number(order.total).toLocaleString("pt-BR", {
+                style: "currency",
+                currency: "BRL",
+              })}
+            </span>
           </div>
 
           <div style={{ borderTop: "2px dashed #000", margin: "8px 0" }} />
@@ -285,9 +323,15 @@ export default function PrintPage() {
               fontSize: "11px",
               marginTop: "10px",
               fontWeight: "bold",
+              overflowWrap: "anywhere",
             }}
           >
-            {process.env.NEXT_PUBLIC_URL}
+            <div style={{ fontSize: "9px", opacity: 0.75 }}>
+              The Order Flow
+            </div>
+            {process.env.NEXT_PUBLIC_URL
+              ? `${process.env.NEXT_PUBLIC_URL.replace(/\/$/, "")}/${slug}`
+              : `/${slug}`}
           </div>
         </div>
       </div>
@@ -295,7 +339,7 @@ export default function PrintPage() {
         @media print {
           /* 1. Remove qualquer margem do navegador */
           @page {
-            size: 80mm auto; /* Tamanho exato da bobina */
+            size: auto;
             margin: 0 !important;
           }
 
@@ -320,9 +364,10 @@ export default function PrintPage() {
           /* 4. O segredo: Cupom posicionado no topo, altura absoluta */
           #receipt {
             display: block !important;
-            width: 78mm !important;
+            width: 100% !important;
+            max-width: 78mm !important;
             margin: 0 !important;
-            padding: 1mm 2mm 5mm 2mm !important; /* Espaço inferior para o corte */
+            padding: 1mm 2mm 5mm 2mm !important;
             height: auto !important;
             position: absolute !important;
             top: 0 !important;

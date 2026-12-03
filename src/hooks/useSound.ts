@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 export function useSound() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const unlockedRef = useRef(false); // ref em vez de state — sem re-render
+  const enabledRef = useRef(false);
   const [enabled, setEnabled] = useState(false);
   const [loaded, setLoaded] = useState(false);
 
@@ -19,6 +20,7 @@ export function useSound() {
     const saved = localStorage.getItem("sound_enabled");
     if (saved === "true") {
       init();
+      enabledRef.current = true;
       setEnabled(true);
     }
     setLoaded(true);
@@ -49,6 +51,7 @@ export function useSound() {
       audioRef.current.pause();
       audioRef.current.currentTime = 0;
       unlockedRef.current = true;
+      enabledRef.current = true;
       setEnabled(true);
       localStorage.setItem("sound_enabled", "true");
     } catch (err) {
@@ -56,10 +59,19 @@ export function useSound() {
     }
   }
 
+  function disable() {
+    enabledRef.current = false;
+    audioRef.current?.pause();
+    setEnabled(false);
+    localStorage.setItem("sound_enabled", "false");
+  }
+
   async function play(times: number = 3) {
-    if (!enabled || !unlockedRef.current || !audioRef.current) return;
+    if (!enabledRef.current || !unlockedRef.current || !audioRef.current)
+      return;
     try {
       for (let i = 0; i < times; i++) {
+        if (!enabledRef.current) return;
         audioRef.current.currentTime = 0;
         await audioRef.current.play();
         await new Promise<void>((resolve) => {
@@ -88,6 +100,7 @@ export function useSound() {
   return {
     play,
     enable: enableAndSync,
+    disable,
     unlock: unlockAndSync,
     enabled,
     unlocked,
