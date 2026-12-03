@@ -14,6 +14,7 @@ import {
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/utils/supabase/client";
+import { useOrderBadge } from "@/contexts/OrderBadgeContext";
 import { useEffect, useState } from "react";
 
 export function Sidebar({
@@ -26,6 +27,7 @@ export function Sidebar({
   const pathname = usePathname();
   const router = useRouter();
   const supabase = createClient();
+  const { pendingCount } = useOrderBadge();
 
   const [role, setRole] = useState<string | null>(null);
 
@@ -166,18 +168,31 @@ export function Sidebar({
       <nav className="fixed bottom-0 left-0 right-0 h-20 bg-surface/80 backdrop-blur-xl border-t border-border flex items-center justify-around px-4 lg:hidden z-[100] pb-safe">
         {mobileMenuItems.map((item) => {
           const isActive = pathname === item.path;
+          const isOrders = item.path.endsWith("/painel/pedidos");
+          const badgeLabel =
+            isOrders && pendingCount > 0
+              ? `Pedidos, ${pendingCount} ${pendingCount === 1 ? "pendente" : "pendentes"}`
+              : item.label;
+
           return (
             <Link
               key={item.label}
               href={item.path}
-              className={`flex flex-col items-center gap-1 px-3 py-2 rounded-2xl transition-all ${
-                isActive ? "text-accent" : "text-text-muted"
+              aria-label={badgeLabel}
+              aria-current={isActive ? "page" : undefined}
+              className={`flex min-h-11 flex-col items-center gap-1 rounded-2xl px-3 py-2 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 motion-reduce:transition-none ${
+                isActive ? "text-accent" : "text-text-secondary hover:text-text"
               }`}
             >
               <div
-                className={`p-2 rounded-xl transition-all ${isActive ? "bg-accent/10" : ""}`}
+                className={`relative rounded-xl p-2 transition-colors ${isActive ? "bg-accent/15" : ""}`}
               >
                 <item.icon size={24} weight={isActive ? "fill" : "duotone"} />
+                {isOrders && pendingCount > 0 && (
+                  <span className="absolute -right-1.5 -top-1.5 flex min-h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold leading-none text-white">
+                    {pendingCount > 9 ? "9+" : pendingCount}
+                  </span>
+                )}
               </div>
               <span className="text-[10px] font-bold uppercase tracking-wider">
                 {item.label}

@@ -1,0 +1,3 @@
+export const ORDERS_ELAPSED_REFRESH_MS = 30_000;
+export const ORDERS_PENDING_WARNING_MS = 5 * 60 * 1000;
+export const ORDERS_PENDING_DANGER_MS = 10 * 60 * 1000;
