@@ -4,7 +4,6 @@ import {
   CookingPot,
   Gear,
   Question,
-  SignOut,
   UserSwitchIcon,
   MoonIcon,
   SunIcon,
@@ -12,7 +11,7 @@ import {
   CashRegisterIcon,
 } from "@phosphor-icons/react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { createClient } from "@/utils/supabase/client";
 import { useOrderBadge } from "@/contexts/OrderBadgeContext";
 import { useTheme } from "@/contexts/ThemeProvider";
@@ -26,7 +25,6 @@ export function Sidebar({
   tenantLogoUrl: string | null;
 }) {
   const pathname = usePathname();
-  const router = useRouter();
   const supabase = createClient();
   const { theme, toggle } = useTheme();
   const { pendingCount } = useOrderBadge();
