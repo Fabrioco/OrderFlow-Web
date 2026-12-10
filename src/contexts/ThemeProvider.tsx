@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 
 type Theme = "light" | "dark";
-type FontScale = "normal" | "large" | "extra";
+export type FontScale = "normal" | "large" | "extra";
 
 const SCALES: Record<FontScale, string> = {
   normal: "1",
