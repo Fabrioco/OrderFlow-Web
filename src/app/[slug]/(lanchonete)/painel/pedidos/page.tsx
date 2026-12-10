@@ -658,18 +658,18 @@ export default function Dashboard() {
                   type="button"
                   onClick={() => setFilter(option.id)}
                   aria-pressed={isActive}
-                  className={`flex min-h-11 shrink-0 items-center gap-2 rounded-xl border px-4 text-xs font-bold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 motion-reduce:transition-none ${
+                  className={`flex min-h-[48px] shrink-0 items-center gap-2 rounded-xl border px-4 text-base font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/70 motion-reduce:transition-none ${
                     isActive
-                      ? "border-accent/40 bg-accent/15 text-text"
-                      : "border-border bg-surface text-text-secondary hover:text-text"
+                      ? "border-primary/40 bg-primary/10 text-text"
+                      : "border-border bg-surface-2 text-text-muted hover:text-text"
                   }`}
                 >
                   {option.label}
                   <span
-                    className={`rounded-full px-1.5 py-0.5 text-[10px] font-black ${
+                    className={`rounded-full px-2 py-1 text-xs font-semibold ${
                       isActive
-                        ? "bg-accent text-menu-text"
-                        : "bg-surface-alt text-text-secondary"
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-surface-2 text-text-muted"
                     }`}
                   >
                     {option.count}
@@ -785,9 +785,9 @@ export default function Dashboard() {
         <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[200] lg:left-[calc(50%+8rem)]">
           <button
             onClick={unlockSound}
-            className="flex items-center gap-3 px-5 py-3 rounded-2xl bg-accent text-menu-text font-bold text-sm shadow-2xl shadow-accent/30 hover:brightness-110 active:scale-95 transition-all animate-bounce"
+            className="flex items-center gap-3 min-h-[48px] px-5 py-2 rounded-2xl bg-warning text-white font-bold text-base shadow-2xl shadow-warning/40 hover:brightness-110 active:scale-95 transition-all animate-bounce"
           >
-            <Bell size={18} weight="fill" />
+            <Bell size={20} weight="fill" />
             Toque aqui para ativar as notificações sonoras
           </button>
         </div>
@@ -1086,7 +1086,7 @@ function OrderCard({
           >
             <div className="mb-6 flex items-center justify-between gap-3 md:mb-8">
               <div className="min-w-0">
-                <p className="mb-1 text-[10px] font-black uppercase tracking-widest text-accent">
+                <p className="mb-1 text-sm font-semibold text-primary">
                   Pedido #{String(order.order_number).padStart(4, "0")}
                 </p>
                 <h2
@@ -1100,14 +1100,14 @@ function OrderCard({
                 type="button"
                 onClick={() => setShowDetails(false)}
                 aria-label="Fechar detalhes do pedido"
-                className="flex size-11 shrink-0 items-center justify-center rounded-full text-text transition-colors hover:bg-surface-alt focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+                className="flex size-12 shrink-0 items-center justify-center rounded-full text-text transition-colors hover:bg-surface-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
               >
-                <X size={22} aria-hidden="true" />
+                <X size={24} aria-hidden="true" />
               </button>
             </div>
 
-            <div className="mb-6 rounded-2xl border border-border bg-surface-alt p-4 md:p-5">
-              <p className="mb-3 text-[10px] font-black uppercase tracking-widest text-accent">
+            <div className="mb-6 rounded-2xl border border-border bg-surface-2 p-4 md:p-5">
+              <p className="mb-3 text-sm font-semibold text-text-muted">
                 Cliente
               </p>
               <h4 className="break-words text-base font-bold text-text">
@@ -1120,9 +1120,9 @@ function OrderCard({
                 {telHref && (
                   <a
                     href={telHref}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-surface px-4 text-xs font-bold text-text transition-colors hover:bg-surface-alt focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+                    className="inline-flex min-h-[48px] items-center gap-2 rounded-lg border border-border bg-surface-2 px-4 text-base font-bold text-text transition-colors hover:bg-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                   >
-                    <Phone size={16} weight="fill" aria-hidden="true" />
+                    <Phone size={20} weight="fill" aria-hidden="true" />
                     Ligar
                   </a>
                 )}
@@ -1131,9 +1131,9 @@ function OrderCard({
                     href={whatsapp}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#25D366] px-4 text-xs font-bold text-menu-text transition-colors hover:brightness-105 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+                    className="inline-flex min-h-[48px] items-center gap-2 rounded-lg bg-[#25D366] px-4 text-base font-bold text-white transition-colors hover:brightness-105 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                   >
-                    <WhatsappLogo size={16} weight="fill" aria-hidden="true" />
+                    <WhatsappLogo size={20} weight="fill" aria-hidden="true" />
                     WhatsApp
                   </a>
                 )}
@@ -1141,8 +1141,8 @@ function OrderCard({
             </div>
 
             {order.delivery_address && (
-              <div className="mb-6 rounded-2xl border border-border bg-surface-alt p-4 md:p-5">
-                <p className="mb-3 text-[10px] font-black uppercase tracking-widest text-text-secondary">
+              <div className="mb-6 rounded-2xl border border-border bg-surface-2 p-4 md:p-5">
+                <p className="mb-3 text-sm font-semibold text-text-muted">
                   Endereço
                 </p>
                 <div className="flex gap-3 text-text">
@@ -1169,9 +1169,9 @@ function OrderCard({
                     href={mapUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-surface px-4 text-xs font-bold text-accent transition-colors hover:bg-bg focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+                    className="mt-3 inline-flex min-h-[48px] items-center gap-2 rounded-lg border border-border bg-surface-2 px-4 text-base font-bold text-primary transition-colors hover:bg-bg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                   >
-                    <MapPin size={16} weight="fill" aria-hidden="true" />
+                    <MapPin size={20} weight="fill" aria-hidden="true" />
                     Abrir no mapa
                   </a>
                 )}
@@ -1179,7 +1179,7 @@ function OrderCard({
             )}
 
             <div className="mb-6">
-              <p className="mb-3 text-[10px] font-black uppercase tracking-widest text-text-secondary">
+              <p className="mb-3 text-sm font-semibold text-text-muted">
                 Itens
               </p>
               <div className="space-y-2">
@@ -1226,8 +1226,8 @@ function OrderCard({
             </div>
 
             {order.observation && (
-              <div className="mb-6 rounded-xl border border-accent/40 bg-accent/10 p-4">
-                <p className="mb-1 text-[10px] font-black uppercase tracking-widest text-accent">
+              <div className="mb-6 rounded-xl border border-warning/40 bg-warning/10 p-4">
+                <p className="mb-1 text-sm font-semibold text-warning">
                   Observação do cliente
                 </p>
                 <p className="break-words text-sm italic text-text">
@@ -1348,7 +1348,7 @@ function OrderCard({
 function StatusBadge({ status }: { status: OrderStatus }) {
   return (
     <div
-      className={`shrink-0 whitespace-nowrap rounded-lg border px-2.5 py-1 text-[10px] font-black uppercase ${STATUS_STYLE[status]}`}
+      className={`shrink-0 whitespace-nowrap rounded-lg border px-2.5 py-1 text-sm font-semibold ${STATUS_STYLE[status]}`}
     >
       {STATUS_LABEL[status]}
     </div>
