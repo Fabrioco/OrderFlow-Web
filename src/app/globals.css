@@ -1,23 +1,36 @@
 @import "tailwindcss";
 @theme {
-  /* ── Painel / Landing (tema claro/escuro) ── */
-  --color-bg: var(--color-bg-raw);
-  --color-surface: var(--color-surface-raw);
-  --color-surface-alt: var(--color-surface-alt-raw);
-  --color-border: var(--color-border-raw);
-  --color-border-accent: var(--color-border-accent-raw);
-  --color-text: var(--color-text-raw);
-  --color-text-secondary: var(--color-text-secondary-raw);
-  --color-text-muted: var(--color-text-muted-raw);
-  --color-accent: var(--color-accent-raw);
-  --color-accent-hover: var(--color-accent-hover-raw);
-  --color-accent-contrast: var(--color-accent-contrast-raw);
-  --color-danger: var(--color-danger-raw);
-  --color-success: var(--color-success-raw);
-  --color-warning: var(--color-warning-raw);
-  --color-info: var(--color-info-raw);
+  /* ── Semantic Tokens ── */
+  --bg: var(--bg-raw);
+  --surface: var(--surface-raw);
+  --surface-2: var(--surface-2-raw);
+  --text: var(--text-raw);
+  --text-muted: var(--text-muted-raw);
+  --border: var(--border-raw);
+  --primary: var(--primary-raw);
+  --primary-foreground: var(--primary-foreground-raw);
+  --success: var(--success-raw);
+  --warning: var(--warning-raw);
+  --info: var(--info-raw);
+  --danger: var(--danger-raw);
 
-  /* ── Cardápio do cliente (responde ao tema) ── */
+  /* ── Painel / Landing (compatibilidade) ── */
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-alt: var(--surface-2);
+  --color-border: var(--border);
+  --color-text: var(--text);
+  --color-text-secondary: var(--text-muted);
+  --color-text-muted: var(--text-muted);
+  --color-accent: var(--primary);
+  --color-accent-hover: var(--primary);
+  --color-accent-contrast: var(--primary-foreground);
+  --color-danger: var(--danger);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
+
+  /* ── Cardápio do cliente ── */
   --color-menu-bg: var(--color-menu-bg-raw);
   --color-menu-surface: var(--color-menu-surface-raw);
   --color-menu-surface-deep: var(--color-menu-surface-deep-raw);
@@ -27,26 +40,25 @@
   --color-menu-text-secondary: var(--color-menu-text-secondary-raw);
   --color-menu-accent: var(--color-menu-accent-raw);
   --color-menu-accent-on: var(--color-menu-accent-on-raw);
+
+  /* ── Typography Scale ── */
+  --font-scale: 1;
 }
 
 /* ── Tema claro ─────────────────────────────────────────────── */
 :root {
-  /* Painel / Landing */
-  --color-bg-raw: #ffffff;
-  --color-surface-raw: #fcfcfc;
-  --color-surface-alt-raw: #f3f4f6;
-  --color-border-raw: rgba(0, 0, 0, 0.08);
-  --color-border-accent-raw: #8b5cf6;
-  --color-text-raw: #0f172a;
-  --color-text-secondary-raw: #475569;
-  --color-text-muted-raw: #94a3b8;
-  --color-accent-raw: #8b5cf6;
-  --color-accent-hover-raw: #7c3aed;
-  --color-accent-contrast-raw: #ffffff;
-  --color-danger-raw: #ef4444;
-  --color-success-raw: #22c55e;
-  --color-warning-raw: #f59e0b;
-  --color-info-raw: #3b82f6;
+  --bg-raw: #ffffff;
+  --surface-raw: #ffffff;
+  --surface-2-raw: #f9fafb;
+  --text-raw: #0f172a;
+  --text-muted-raw: #64748b;
+  --border-raw: #e2e8f0;
+  --primary-raw: #7c3aed;
+  --primary-foreground-raw: #ffffff;
+  --success-raw: #16a34a;
+  --warning-raw: #d97706;
+  --info-raw: #2563eb;
+  --danger-raw: #dc2626;
 
   /* Cardápio — light premium */
   --color-menu-bg-raw: #f8f4ee;
@@ -64,22 +76,18 @@
 
 /* ── Tema escuro ─────────────────────────────────────────────── */
 [data-theme="dark"] {
-  /* Painel */
-  --color-bg-raw: #050505;
-  --color-surface-raw: #0a0a0a;
-  --color-surface-alt-raw: #121212;
-  --color-border-raw: rgba(255, 255, 255, 0.06);
-  --color-border-accent-raw: #a78bfa;
-  --color-text-raw: #ffffff;
-  --color-text-secondary-raw: #a1a1aa;
-  --color-text-muted-raw: #52525b;
-  --color-accent-raw: #8b5cf6;
-  --color-accent-hover-raw: #a78bfa;
-  --color-accent-contrast-raw: #ffffff;
-  --color-danger-raw: #f87171;
-  --color-success-raw: #4ade80;
-  --color-warning-raw: #fbbf24;
-  --color-info-raw: #60a5fa;
+  --bg-raw: #050505;
+  --surface-raw: #0a0a0a;
+  --surface-2-raw: #121212;
+  --text-raw: #ffffff;
+  --text-muted-raw: #94a3b8;
+  --border-raw: #1e293b;
+  --primary-raw: #8b5cf6;
+  --primary-foreground-raw: #ffffff;
+  --success-raw: #22c55e;
+  --warning-raw: #fbbf24;
+  --info-raw: #3b82f6;
+  --danger-raw: #f87171;
 
   /* Cardápio — dark premium */
   --color-menu-bg-raw: #111010;
