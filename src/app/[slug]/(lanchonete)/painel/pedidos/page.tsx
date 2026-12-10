@@ -82,12 +82,12 @@ const STATUS_TOAST: Record<OrderStatus, string> = {
 type OrderFilter = "all" | "pending" | "preparing" | "out_for_delivery";
 
 const STATUS_STYLE: Record<OrderStatus, string> = {
-  pending: "bg-amber-500/10  text-amber-400  border-amber-500/20",
-  accepted: "bg-blue-500/10   text-blue-400   border-blue-500/20",
-  preparing: "bg-accent/10     text-accent     border-accent/20",
-  out_for_delivery: "bg-cyan-500/10   text-cyan-400   border-cyan-500/20",
-  delivered: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
-  cancelled: "bg-red-500/10    text-red-400    border-red-500/20",
+  pending: "bg-warning/15 text-warning border-warning/30",
+  accepted: "bg-info/15 text-info border-info/30",
+  preparing: "bg-info/15 text-info border-info/30",
+  out_for_delivery: "bg-success/15 text-success border-success/30",
+  delivered: "bg-success/15 text-success border-success/30",
+  cancelled: "bg-danger/15 text-danger border-danger/30",
 };
 
 /* ── Tipos ───────────────────────── */
@@ -143,7 +143,7 @@ function getPendingUrgency(
     return {
       tone: "danger",
       label: "Urgente",
-      classes: "border-red-500/40 bg-red-500/10 text-text",
+      classes: "border-danger/50 bg-danger/15 text-text",
     };
   }
 
@@ -151,14 +151,14 @@ function getPendingUrgency(
     return {
       tone: "warning",
       label: "Atenção",
-      classes: "border-amber-500/40 bg-amber-500/10 text-text",
+      classes: "border-warning/50 bg-warning/15 text-text",
     };
   }
 
   return {
     tone: "normal",
     label: null,
-    classes: "border-border bg-surface-alt text-text-secondary",
+    classes: "border-border bg-surface-2 text-text-muted",
   };
 }
 
@@ -555,14 +555,14 @@ export default function Dashboard() {
       <section className="relative p-4 pt-6 md:p-12 lg:ml-64">
         <header className="mb-6 flex flex-col justify-between gap-4 md:mb-16 md:flex-row md:items-end md:gap-6">
           <div className="min-w-0">
-            <div className="mb-2 hidden items-center gap-2 rounded-full border border-border bg-surface-alt px-3 py-1 text-[10px] font-bold uppercase tracking-[0.2em] text-accent md:mb-4 md:inline-flex">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent motion-reduce:animate-none" />
+            <div className="mb-2 hidden items-center gap-2 rounded-full border border-border bg-surface-2 px-3 py-1 text-base font-semibold text-primary md:mb-4 md:inline-flex">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary motion-reduce:animate-none" />
               Painel de Controle
             </div>
-            <h1 className="break-words text-xl font-bold tracking-tight text-text md:text-4xl lg:text-5xl">
+            <h1 className="break-words text-2xl font-bold tracking-tight text-text md:text-3xl lg:text-4xl">
               {tenant.name} · Pedidos de hoje
             </h1>
-            <p className="mt-1 text-sm text-text-secondary md:hidden">
+            <p className="mt-1 text-lg text-text-muted md:hidden">
               Total hoje:{" "}
               <span className="font-bold text-text">{formatCurrency(totalDay)}</span>
             </p>
@@ -572,14 +572,14 @@ export default function Dashboard() {
             <div className="hidden md:block">
               <StatSmall
                 icon={
-                  <Timer size={20} weight="duotone" className="text-accent" />
+                  <Timer size={24} weight="duotone" className="text-primary" />
                 }
-                label="Média de Preparo"
-                value="12 MIN"
+                label="Tempo médio de preparo"
+                value="12 min"
               />
             </div>
-            <span className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border bg-surface px-3 text-xs font-semibold text-text-secondary md:hidden">
-              <Timer size={15} weight="duotone" className="text-accent" />
+            <span className="inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-border bg-surface px-4 text-base font-semibold text-text-muted md:hidden">
+              <Timer size={20} weight="duotone" className="text-primary" />
               Média 12 min
             </span>
             <ConnectionBadge
@@ -599,9 +599,10 @@ export default function Dashboard() {
                   onClick={disableSound}
                   aria-label="Desligar som de novos pedidos"
                   title="Desligar som de novos pedidos"
-                  className="flex size-11 items-center justify-center rounded-xl border border-accent/30 bg-accent/10 text-accent transition-colors hover:bg-accent/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 motion-reduce:transition-none"
+                  className="flex items-center gap-2 min-h-[48px] px-4 rounded-xl border border-border bg-surface-2 text-sm font-bold text-text transition-colors hover:bg-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/70 motion-reduce:transition-none"
                 >
-                  <Bell size={18} weight="fill" aria-hidden="true" />
+                  <Bell size={20} weight="fill" aria-hidden="true" className="text-success" />
+                  <span className="text-sm font-medium text-success">Som ativado</span>
                 </button>
               ) : (
                 <button
@@ -618,26 +619,28 @@ export default function Dashboard() {
         </header>
 
         {soundLoaded && !soundEnabled && (
-          <div className="mb-5 flex flex-wrap items-center gap-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 md:hidden">
-            <BellSlash
-              size={22}
-              weight="duotone"
-              className="shrink-0 text-amber-500"
-              aria-hidden="true"
-            />
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-bold text-text">Som desligado</p>
-              <p className="text-xs text-text-secondary">
-                Você pode perder pedidos novos.
-              </p>
+          <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[100] w-full max-w-2xl p-6 rounded-2xl border-2 border-warning bg-warning/15 p-5 shadow-xl text-center md:text-left lg:left-auto">
+            <div className="flex flex-col md:flex-row items-center md:items-center gap-4 md:gap-6">
+              <BellSlash
+                size={32}
+                weight="duotone"
+                className="shrink-0 text-warning"
+                aria-hidden="true"
+              />
+              <div className="min-w-0 flex-1">
+                <p className="text-lg font-bold text-text">🔔 Som desligado. Toque aqui para ativar o aviso de novos pedidos</p>
+                <p className="text-sm text-text-muted">
+                  Você não ouvirá o alerta sonoro ao receber novos pedidos na cozinha.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={enableSound}
+                className="min-h-[48px] rounded-xl bg-warning px-6 text-base font-bold text-white transition-colors hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-warning/70 active:scale-95 motion-reduce:transition-none shrink-0"
+              >
+                Ativar aviso sonoro
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={enableSound}
-              className="min-h-11 rounded-xl bg-accent px-4 text-xs font-bold text-menu-text transition-colors hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 active:scale-95 motion-reduce:transition-none"
-            >
-              Ativar som
-            </button>
           </div>
         )}
 
@@ -677,19 +680,20 @@ export default function Dashboard() {
           </div>
         </div>
 
-        <div className="mb-12 hidden grid-cols-1 gap-6 sm:grid-cols-2 md:mb-16 md:grid lg:grid-cols-4">
+        <div className="mb-12 grid grid-cols-1 gap-6 sm:grid-cols-2 md:mb-16 md:grid lg:grid-cols-4">
           <StatCard
             label="Pendentes"
-            value={pendingOrdersCount.toString().padStart(2, "0")}
+            value={pendingOrdersCount.toString()}
+            highlighted={pendingOrdersCount > 0}
+            tone={pendingOrdersCount > 0 ? "warning" : "normal"}
           />
           <StatCard
             label="Em Preparo"
-            value={preparingOrdersCount.toString().padStart(2, "0")}
-            highlighted
+            value={preparingOrdersCount.toString()}
           />
           <StatCard
             label="Na Entrega"
-            value={outForDeliveryCount.toString().padStart(2, "0")}
+            value={outForDeliveryCount.toString()}
           />
           <StatCard
             label="Total Hoje"
@@ -702,21 +706,22 @@ export default function Dashboard() {
         </div>
 
         <div className="mb-4 flex items-center justify-between gap-3 md:mb-8">
-          <h2 className="text-lg font-bold tracking-tight text-text md:text-2xl">
+          <h2 className="text-xl font-bold tracking-tight text-text md:text-2xl">
             Monitor da Cozinha
           </h2>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-3">
             {connStatus === "polling" || connStatus === "failed" ? (
-              <span className="text-[10px] font-black uppercase tracking-wider text-amber-500">
+              <span className="text-sm font-bold text-warning">
                 Polling 30s
               </span>
             ) : null}
             <button
               type="button"
               onClick={fetchOrders}
-              className="flex min-h-11 items-center gap-1.5 rounded-xl border border-border bg-surface-alt px-3 text-[10px] font-black uppercase tracking-tight text-accent transition-colors hover:bg-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+              className="flex min-h-[48px] items-center gap-2 rounded-xl border border-border bg-surface-2 px-4 text-base font-bold text-primary transition-colors hover:bg-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
             >
               <ArrowClockwise
+                size={20}
                 className={loading ? "animate-spin motion-reduce:animate-none" : ""}
                 aria-hidden="true"
               />{" "}
@@ -738,17 +743,18 @@ export default function Dashboard() {
           ))}
 
           {filteredActive.length === 0 && !loading && (
-            <div className="col-span-full flex flex-col items-center justify-center rounded-3xl border border-dashed border-border py-16 text-text-secondary md:py-20">
+            <div className="col-span-full flex flex-col items-center justify-center rounded-3xl border-2 border-dashed border-border py-20 text-center lg:py-28">
               <Receipt
-                size={48}
+                size={64}
                 weight="thin"
-                className="mb-4 opacity-30"
+                className="mb-6 opacity-40"
                 aria-hidden="true"
               />
-              <p className="font-medium tracking-tight">
-                {filter === "all"
-                  ? "Nenhum pedido na fila agora."
-                  : "Nenhum pedido neste filtro."}
+              <p className="text-xl text-text-muted">
+                Nenhum pedido na fila agora.
+              </p>
+              <p className="mt-2 text-sm text-text-muted">
+                Novos pedidos aparecem aqui automaticamente.
               </p>
             </div>
           )}
@@ -806,29 +812,29 @@ function ConnectionBadge({
     { icon: React.ReactNode; label: string; cls: string }
   > = {
     connecting: {
-      icon: <WifiLow size={14} className="animate-pulse" />,
+      icon: <WifiLow size={18} className="animate-pulse text-warning" />,
       label: "Conectando...",
-      cls: "border-border text-text-secondary bg-surface",
+      cls: "border-warning/30 text-warning bg-warning/15",
     },
     live: {
-      icon: <WifiHigh size={14} />,
-      label: "Ao vivo",
-      cls: "border-green-500/30 text-green-500 bg-green-500/10",
+      icon: <WifiHigh size={18} className="text-success" />,
+      label: "Conectado",
+      cls: "border-success/30 text-success bg-success/15",
     },
     reconnecting: {
-      icon: <WifiLow size={14} className="animate-pulse" />,
-      label: "Reconectando...",
-      cls: "border-amber-500/30 text-amber-400 bg-amber-500/10",
+      icon: <WifiLow size={18} className="animate-pulse text-warning" />,
+      label: "Conectando...",
+      cls: "border-warning/30 text-warning bg-warning/15",
     },
     polling: {
-      icon: <ArrowClockwise size={14} className="animate-spin" />,
-      label: "Modo polling",
-      cls: "border-amber-500/30 text-amber-400 bg-amber-500/10",
+      icon: <ArrowClockwise size={18} className="animate-spin text-warning" />,
+      label: "Conectando...",
+      cls: "border-warning/30 text-warning bg-warning/15",
     },
     failed: {
-      icon: <WifiSlash size={14} />,
-      label: "Sem conexão",
-      cls: "border-red-500/30 text-red-400 bg-red-500/10",
+      icon: <WifiSlash size={18} className="text-danger" />,
+      label: "Sem conexão. Os pedidos novos podem não aparecer",
+      cls: "border-danger/40 text-danger bg-danger/15 font-bold",
     },
   };
 
@@ -836,16 +842,16 @@ function ConnectionBadge({
 
   return (
     <div
-      className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-bold transition-all ${cls}`}
+      className={`flex items-center gap-2 px-4 py-3 rounded-xl border text-sm font-bold transition-all ${cls}`}
     >
       {icon}
       <span>{label}</span>
-      {(status === "failed" || status === "reconnecting") && (
+      {(status === "failed" || status === "reconnecting" || status === "polling") && (
         <button
           onClick={onRetry}
-          className="ml-1 underline underline-offset-2 hover:opacity-70 transition-opacity"
+          className="ml-2 px-3 py-1.5 rounded-lg bg-surface border border-current hover:opacity-80 transition-opacity text-xs"
         >
-          Tentar agora
+          Tentar de novo
         </button>
       )}
     </div>
@@ -903,18 +909,18 @@ function OrderCard({
         <div className="mb-4 flex items-start justify-between gap-3">
           <div className="min-w-0 flex-1 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center rounded-full border border-accent/20 bg-accent/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-tighter text-accent">
+              <span className="inline-flex items-center rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-sm font-semibold text-primary">
                 #{String(order.order_number).padStart(4, "0")}
               </span>
-              <span className="text-[11px] font-medium text-text-secondary">
+              <span className="text-sm font-medium text-text-muted">
                 {format(new Date(order.created_at), "HH:mm")}
               </span>
               {!isDone && (
                 <span
-                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold ${urgency?.classes ?? "border-border bg-surface-alt text-text-secondary"}`}
+                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-1 text-sm font-medium ${urgency?.classes ?? "border-border bg-surface-2 text-text-muted"}`}
                 >
                   {urgency?.tone !== "normal" && urgency?.tone ? (
-                    <Timer size={12} weight="fill" aria-hidden="true" />
+                    <Timer size={14} weight="fill" aria-hidden="true" />
                   ) : null}
                   há {elapsedMinutes} min
                   {urgency?.label ? ` · ${urgency.label}` : ""}
@@ -925,7 +931,7 @@ function OrderCard({
               {order.customers?.name ?? "Cliente"}
             </h3>
             {order.bills?.tables && (
-              <span className="text-[11px] font-bold text-accent">
+              <span className="text-sm font-bold text-primary">
                 {order.bills.tables.label ??
                   `Mesa ${order.bills.tables.number}`}
               </span>
@@ -962,7 +968,7 @@ function OrderCard({
                     {item.selected_addons.map((addon) => (
                       <span
                         key={addon.name}
-                        className="rounded-md border border-border bg-surface-alt px-1.5 py-0.5 text-[9px] font-medium text-text"
+                        className="rounded-md border border-border bg-surface-2 px-2 py-1 text-xs font-medium text-text"
                       >
                         +{addon.name}
                       </span>
@@ -973,7 +979,7 @@ function OrderCard({
             );
           })}
           {order.order_items?.length > 2 && (
-            <p className="mt-1 pl-3 text-[10px] font-bold uppercase tracking-widest text-accent">
+            <p className="mt-1 pl-3 text-xs font-bold text-primary">
               + {order.order_items.length - 2} itens...
             </p>
           )}
@@ -994,18 +1000,18 @@ function OrderCard({
 
         <div className="flex items-end justify-between gap-3 border-t border-border py-4">
           <div className="flex min-w-0 flex-col">
-            <span className="text-[9px] font-black uppercase tracking-widest text-text-secondary">
+            <span className="text-xs font-semibold text-text-muted">
               Pagamento
             </span>
-            <span className="break-words text-xs font-bold text-text">
+            <span className="break-words text-sm font-bold text-text">
               {getPaymentLabel(order.payment_method)}
             </span>
           </div>
           <div className="shrink-0 text-right">
-            <span className="block text-[9px] font-black uppercase tracking-widest text-text-secondary">
+            <span className="block text-xs font-semibold text-text-muted">
               Total
             </span>
-            <span className="whitespace-nowrap text-xl font-black tracking-tighter text-text">
+            <span className="whitespace-nowrap text-2xl font-bold tracking-tight text-text">
               {formatCurrency(Number(order.total))}
             </span>
           </div>
@@ -1017,15 +1023,15 @@ function OrderCard({
               <button
                 type="button"
                 onClick={() => setShowDetails(true)}
-                className="flex min-h-11 items-center justify-center rounded-2xl border border-border bg-surface-alt px-3 text-xs font-bold text-text transition-colors hover:bg-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 active:scale-95 motion-reduce:transition-none"
+                className="flex min-h-[48px] items-center justify-center rounded-2xl border border-border bg-surface-2 px-4 text-base font-bold text-text transition-colors hover:bg-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/70 active:scale-95 motion-reduce:transition-none"
               >
                 Detalhes
               </button>
               <Link
                 href={`/${slug}/painel/print/${order.id}`}
-                className="flex min-h-11 items-center justify-center gap-1.5 rounded-2xl border border-border bg-surface-alt px-3 text-xs font-bold text-text transition-colors hover:bg-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 active:scale-95 motion-reduce:transition-none"
+                className="flex min-h-[48px] items-center justify-center gap-2 rounded-2xl border border-border bg-surface-2 px-4 text-base font-bold text-text transition-colors hover:bg-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/70 active:scale-95 motion-reduce:transition-none"
               >
-                <PrinterIcon size={14} weight="bold" aria-hidden="true" />
+                <PrinterIcon size={18} weight="bold" aria-hidden="true" />
                 Imprimir
               </Link>
               <div className="col-span-2">
@@ -1033,12 +1039,12 @@ function OrderCard({
                   <button
                     type="button"
                     onClick={() => onUpdateStatus(order.id, order.status)}
-                    className="w-full min-h-12 rounded-2xl bg-accent px-3 py-3 text-xs font-bold text-menu-text shadow-lg shadow-accent/20 transition-colors hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 active:scale-95 motion-reduce:transition-none"
+                    className="w-full min-h-[52px] rounded-2xl bg-primary px-4 py-3 text-base font-bold text-primary-foreground shadow-lg shadow-primary/20 transition-colors hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/70 active:scale-[0.98] motion-reduce:transition-none"
                   >
                     {STATUS_ACTION[order.status]}
                   </button>
                 ) : (
-                  <div className="w-full rounded-2xl border border-border bg-surface-alt py-3 text-center text-[10px] font-bold uppercase tracking-widest text-text-secondary">
+                  <div className="w-full rounded-2xl border border-border bg-surface-2 py-3 text-center text-sm font-semibold text-text-muted">
                     {STATUS_LABEL[order.status]}
                   </div>
                 )}
@@ -1048,9 +1054,9 @@ function OrderCard({
               <button
                 type="button"
                 onClick={() => setConfirmCancel(true)}
-                className="flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl border border-border bg-transparent px-3 py-3 text-[10px] font-bold uppercase tracking-widest text-text-secondary transition-colors hover:border-red-500/30 hover:text-red-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500/70 active:scale-[0.98] motion-reduce:transition-none"
+                className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl border border-border bg-transparent px-4 py-3 text-base font-bold text-text-secondary transition-colors hover:border-danger/30 hover:text-danger focus:outline-none focus-visible:ring-2 focus-visible:ring-danger/70 active:scale-[0.98] motion-reduce:transition-none"
               >
-                <X size={14} weight="bold" aria-hidden="true" />
+                <X size={16} weight="bold" aria-hidden="true" />
                 Cancelar pedido
               </button>
             )}
@@ -1059,7 +1065,7 @@ function OrderCard({
           <button
             type="button"
             onClick={() => setShowDetails(true)}
-            className="flex min-h-11 w-full items-center justify-center text-[10px] font-black uppercase tracking-widest text-text-secondary transition-colors hover:text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+            className="flex min-h-[48px] w-full items-center justify-center text-sm font-semibold text-text-muted transition-colors hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
           >
             Expandir Pedido
           </button>
@@ -1359,13 +1365,13 @@ function StatSmall({
   value: string;
 }) {
   return (
-    <div className="bg-surface border border-border px-4 py-2.5 rounded-xl flex items-center gap-3">
+    <div className="bg-surface border border-border px-4 py-3 rounded-xl flex items-center gap-4">
       {icon}
       <div className="flex flex-col">
-        <span className="mb-1 text-[10px] font-black uppercase leading-none text-text-secondary">
+        <span className="text-sm font-semibold text-text-muted">
           {label}
         </span>
-        <span className="text-sm font-bold text-text tracking-tight">
+        <span className="text-lg font-bold text-text tracking-tight">
           {value}
         </span>
       </div>
@@ -1378,23 +1384,28 @@ function StatCard({
   value,
   highlighted = false,
   isCurrency = false,
+  tone = "normal",
 }: {
   label: string;
   value: string;
   highlighted?: boolean;
   isCurrency?: boolean;
+  tone?: "normal" | "warning";
 }) {
+  const borderCls = tone === "warning" ? "border-warning/60 bg-warning/10 shadow-lg" : highlighted ? "border-primary/50 shadow-lg" : "border-border";
+  const labelCls = tone === "warning" ? "text-warning" : highlighted ? "text-primary" : "text-text-muted";
+
   return (
     <div
-      className={`p-8 rounded-2xl border border-border bg-surface transition-all ${highlighted ? "border-accent/30 ring-1 ring-accent/10" : ""}`}
+      className={`p-6 rounded-2xl border-2 bg-surface transition-all ${borderCls}`}
     >
       <p
-        className={`mb-4 text-[10px] font-black uppercase tracking-[0.2em] ${highlighted ? "text-accent" : "text-text-secondary"}`}
+        className={`mb-2 text-base font-semibold ${labelCls}`}
       >
         {label}
       </p>
       <span
-        className={`${isCurrency ? "text-2xl" : "text-4xl"} font-bold tracking-tight ${highlighted ? "text-accent" : "text-text"}`}
+        className={`block font-bold tracking-tight text-text ${isCurrency ? "text-3xl" : "text-5xl"}`}
       >
         {value}
       </span>

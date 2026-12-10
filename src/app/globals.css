@@ -43,6 +43,26 @@
 
   /* ── Typography Scale ── */
   --font-scale: 1;
+  --font-size-base: calc(1.125rem * var(--font-scale)); /* 18px */
+  --font-size-sm: calc(0.875rem * var(--font-scale));   /* 14px */
+  --font-size-xs: calc(0.75rem * var(--font-scale));    /* 12px */
+  --font-size-lg: calc(1.25rem * var(--font-scale));    /* 20px */
+  --font-size-xl: calc(1.5rem * var(--font-scale));     /* 24px */
+  --font-size-2xl: calc(1.75rem * var(--font-scale));   /* 28px */
+  --font-size-3xl: calc(2rem * var(--font-scale));      /* 32px */
+  --font-size-4xl: calc(2.25rem * var(--font-scale));   /* 36px */
+  --font-size-5xl: calc(3rem * var(--font-scale));      /* 48px */
+}
+
+:root {
+  font-size: 16px;
+}
+
+body {
+  font-size: var(--font-size-base);
+  line-height: 1.5;
+  color: var(--text);
+  background-color: var(--bg);
 }
 
 /* ── Tema claro ─────────────────────────────────────────────── */
