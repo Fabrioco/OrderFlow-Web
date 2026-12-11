@@ -198,7 +198,7 @@ export function Sidebar({
               }`}
             >
               <div
-                className={`relative rounded-xl p-2 transition-colors ${isActive ? "bg-primary/15" : ""}`}
+                className={`relative rounded-xl p-2 transition-colors ${isActive ? "bg-primary/20 border-2 border-primary" : "bg-transparent"}`}
               >
                 <item.icon size={24} weight={isActive ? "fill" : "duotone"} />
                 {isOrders && pendingCount > 0 && (
@@ -207,7 +207,9 @@ export function Sidebar({
                   </span>
                 )}
               </div>
-              <span className="text-xs font-semibold text-text tracking-tight">
+              <span className={`text-xs font-bold tracking-tight ${
+                isActive ? "text-primary" : "text-text-muted"
+              }`}>
                 {item.label}
               </span>
             </Link>
