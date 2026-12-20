@@ -1,5 +1,5 @@
 "use client";
-import { useTheme } from "@/contexts/ThemeProvider";
+import { useTheme, type FontScale } from "@/contexts/ThemeProvider";
 import { useTenantSettings } from "@/hooks/useTenantSettings";
 import { createClient } from "@/utils/supabase/client";
 import {
@@ -406,7 +406,7 @@ export default function SettingsPage() {
     );
   }
 
-  const { theme, toggle } = useTheme();
+  const { theme, toggle, fontScale, setFontScale } = useTheme();
   const isDark = theme === "dark";
 
   if (!settings)
@@ -1208,26 +1208,51 @@ export default function SettingsPage() {
                 )}
                 <h2 className="font-bold">Aparência</h2>
               </div>
-              <div className="p-6">
+              <div className="p-6 space-y-4">
                 <button
                   onClick={toggle}
                   aria-label={
                     isDark ? "Ativar tema claro" : "Ativar tema escuro"
                   }
-                  className="w-full flex items-center justify-between px-5 py-3 rounded-2xl border border-border bg-bg hover:border-accent/50 transition-all group"
+                  className="w-full flex items-center justify-between px-5 py-3 rounded-2xl border border-border bg-bg hover:border-primary/50 transition-all group"
                 >
-                  <span className="text-sm font-bold text-text">
+                  <span className="text-base font-semibold text-text">
                     {isDark ? "Tema Claro" : "Tema Escuro"}
                   </span>
                   {isDark ? (
-                    <SunIcon size={18} className="text-amber-400" />
+                    <SunIcon size={20} className="text-warning" />
                   ) : (
                     <MoonIcon
-                      size={18}
-                      className="text-text-muted group-hover:text-accent transition-colors"
+                      size={20}
+                      className="text-text-muted group-hover:text-primary transition-colors"
                     />
                   )}
                 </button>
+
+                <div className="pt-4 border-t border-border">
+                  <label className="mb-2 block text-sm font-semibold text-text-muted">
+                    Tamanho do texto
+                  </label>
+                  <div className="flex gap-2">
+                    {["normal", "large", "extra"].map((scale) => (
+                      <button
+                        key={scale}
+                        onClick={() => setFontScale(scale as FontScale)}
+                        aria-pressed={fontScale === scale}
+                        className={`px-4 py-2 rounded-xl border text-sm font-semibold transition-all ${
+                          fontScale === scale
+                            ? "border-primary bg-primary/10 text-primary"
+                            : "border-border bg-surface-2 text-text-muted hover:border-primary/30"
+                        }`}
+                      >
+                        {scale === "normal" ? "Normal" : scale === "large" ? "Grande" : "Muito grande"}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="mt-2 text-xs text-text-muted">
+                    Aumenta todos os textos do painel para melhor leitura.
+                  </p>
+                </div>
               </div>
             </div>
 
