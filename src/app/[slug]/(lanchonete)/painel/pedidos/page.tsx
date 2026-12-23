@@ -526,21 +526,19 @@ export default function Dashboard() {
           ? active.filter((o) => o.status === "preparing")
           : active.filter((o) => o.status === filter);
 
-  const totalDay = orders
-    .filter((o) => o.status !== "cancelled")
-    .reduce((acc, order) => {
-      const itemsTotal = order.order_items.reduce((sum, item) => {
-        const addonsTotal =
-          item.selected_addons?.reduce(
-            (sum, addon) => sum + Number(addon.price),
-            0,
-          ) ?? 0;
-        return (
-          sum + (Number(item.unit_price) + addonsTotal) * Number(item.quantity)
-        );
-      }, 0);
-      return acc + itemsTotal + Number(order.delivery_fee);
+  const soldOrders = orders.filter((o) => o.status === "delivered");
+  const soldCount = soldOrders.length;
+  const soldTotal = soldOrders.reduce((acc, order) => {
+    const itemsTotal = order.order_items.reduce((sum, item) => {
+      const addonsTotal =
+        item.selected_addons?.reduce(
+          (sumAddon, addon) => sum + Number(addon.price),
+          0,
+        ) ?? 0;
+      return sum + (Number(item.unit_price) + addonsTotal) * Number(item.quantity);
     }, 0);
+    return acc + itemsTotal + Number(order.delivery_fee ?? 0) - Number(order.discount_amount ?? 0);
+  }, 0);
 
   useEffect(() => {
     setPendingCount(pendingOrdersCount);
@@ -677,6 +675,30 @@ export default function Dashboard() {
             })}
           </div>
           <div className="absolute inset-0 pointer-events-none z-10 bg-gradient-to-l from-bg via-transparent to-transparent" />
+        </div>
+
+        {/* Resumo do dia */}
+        <div className="mb-6 rounded-2xl border-2 border-success/30 bg-success/5 p-4 md:p-5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-3">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-success/15 text-success">
+                <CheckCircleIcon size={24} weight="fill" aria-hidden="true" />
+              </div>
+              <div>
+                <p className="text-sm font-bold uppercase tracking-wide text-success">Vendidos hoje</p>
+                <p className="text-sm text-text-muted">
+                  {soldCount === 0
+                    ? "Nenhum pedido entregue ainda hoje."
+                    : `${soldCount} ${soldCount === 1 ? "pedido entregue" : "pedidos entregues"}.`}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-end gap-2 sm:text-right">
+              <span className="text-3xl font-extrabold tracking-tight text-text">
+                {formatCurrency(soldTotal)}
+              </span>
+            </div>
+          </div>
         </div>
 
         {/* Linha compacta única de contadores no mobile em vez de 4 cards gigantes */}
